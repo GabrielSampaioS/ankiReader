@@ -30,10 +30,8 @@ const CONTROLS = {
     return { node, read: () => node.value };
   },
 
-  image(field) {
-    const node = el("input", { type: "file", name: field.name, accept: "image/*" });
-    return { node, read: () => node.files[0] ?? null };
-  },
+  // Controle próprio de um módulo: `create()` devolve { node, read }.
+  custom: (field) => field.create(),
 
   dates(field, value) {
     const inputs = el("div", { className: "date-list" });
@@ -62,7 +60,7 @@ function inputControl(props, field) {
 }
 
 // Vários controles: o rótulo não pode ser um <label> único.
-const GROUP_KINDS = new Set(["dates", "items"]);
+const GROUP_KINDS = new Set(["dates", "items", "custom"]);
 
 export function createFormDialog() {
   const dialog = document.getElementById("form-dialog");
@@ -138,9 +136,10 @@ export function createFormDialog() {
     if (saveButton.disabled) return;
 
     run(async () => {
-      const values = Object.fromEntries(
-        Object.entries(controls).map(([name, control]) => [name, control.read()])
-      );
+      const values = {};
+      for (const [name, control] of Object.entries(controls)) {
+        values[name] = await control.read();
+      }
       await current.onSave(values);
       dialog.close();
     }, "Não foi possível salvar.");

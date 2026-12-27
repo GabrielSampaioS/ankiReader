@@ -104,8 +104,7 @@ test("a imagem escolhida vira uma capa reduzida; arquivo inválido é recusado",
   await field(page, "cover").setInputFiles({
     name: "x.png", mimeType: "image/png", buffer: Buffer.from("não é imagem"),
   });
-  await save(page);
-  await expect(page.locator("#form-error")).toContainText("capa");
+  await expect(page.locator(".cover-options .cover-status")).toContainText("Não foi possível ler");
 
   const png = await page.evaluate(() => {
     const canvas = document.createElement("canvas");

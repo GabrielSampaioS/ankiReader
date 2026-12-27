@@ -1,5 +1,6 @@
 
 import * as pdfjsLib from "/vendor/pdfjs/pdf.mjs";
+import { UserError } from "/src/shared/user-error.mjs";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc =
   "/vendor/pdfjs/pdf.worker.mjs";
@@ -38,7 +39,8 @@ export async function resizeCover(imageFile) {
   return toJpeg(canvas);
 }
 
-export async function generateCover(file) {
+/** Capa a partir de uma página do PDF; na importação, a primeira. */
+export async function generateCover(file, pageNumber = 1) {
   const data = new Uint8Array(await file.arrayBuffer());
 
   const loadingTask = pdfjsLib.getDocument({ data });
@@ -47,7 +49,11 @@ export async function generateCover(file) {
   const canvas = document.createElement("canvas");
 
   try {
-    const page = await pdf.getPage(1);
+    if (!Number.isInteger(pageNumber) || pageNumber < 1 || pageNumber > pdf.numPages) {
+      throw new UserError(`Escolha uma página de 1 a ${pdf.numPages}.`);
+    }
+
+    const page = await pdf.getPage(pageNumber);
 
     // Renderização em resolução reduzida.
     const viewport = page.getViewport({ scale: 0.8 });

@@ -58,4 +58,6 @@ Adiadas a pedido do autor (não iniciar sem ele pedir): estatísticas e
 retrospectivas anuais (memória visual, não cobrança), pesquisa, backup e
 restauração, uso offline (PWA).
 
-Também não existem: busca de metadados em APIs externas, cache de páginas do PDF.
+Também não existem: preenchimento automático da ficha por APIs externas (só a
+busca de **capas** usa a web, em `cover-search.mjs`, quando o usuário pede) e
+cache de páginas do PDF.

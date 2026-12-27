@@ -3,8 +3,7 @@
 import { TYPES, RATINGS, formatRating } from "./types.mjs";
 import { normalizeDetails } from "./item-details.mjs";
 import { createItem, updateItem, deleteItem } from "/src/storage/item-storage.js";
-import { resizeCover } from "/src/reader/cover-generator.js";
-import { UserError } from "/src/shared/user-error.mjs";
+import { createCoverPicker } from "./cover-picker.js";
 import { toDateString } from "/src/shared/dates.mjs";
 
 export function createItemForm({ dialog, onSaved, onDeleted }) {
@@ -29,7 +28,13 @@ export function createItemForm({ dialog, onSaved, onDeleted }) {
           kind: "textarea",
           wide: true,
         },
-        { name: "cover", label: "Imagem da capa (opcional)", kind: "image", wide: true },
+        {
+          name: "cover",
+          label: "Capa (opcional)",
+          kind: "custom",
+          create: () => createCoverPicker(type, item),
+          wide: true,
+        },
       ],
       values: item ?? {},
 
@@ -45,9 +50,8 @@ export function createItemForm({ dialog, onSaved, onDeleted }) {
         if (inputs.every((input) => !input.value)) inputs[0].value = toDateString();
       },
 
-      async onSave({ cover: image, ...values }) {
+      async onSave({ cover, ...values }) {
         const details = normalizeDetails(type, values);
-        const cover = image ? await readCover(image) : undefined;
 
         if (item) await updateItem(type, item.id, details, cover);
         else await createItem(type, details, cover);
@@ -70,12 +74,4 @@ export function createItemForm({ dialog, onSaved, onDeleted }) {
   }
 
   return { open };
-}
-
-async function readCover(image) {
-  try {
-    return await resizeCover(image);
-  } catch {
-    throw new UserError("Não foi possível ler a imagem da capa.");
-  }
 }

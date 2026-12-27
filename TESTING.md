@@ -30,6 +30,7 @@ Adicione ao `package.json`:
 - `tests/e2e/` — Chromium real + servidor real (Playwright):
   - `storage.spec.js`: IndexedDB (`saveBook`, `getBook`, `getAllBooks`, `updateCurrentPage`) e migração do banco
   - `books.spec.js`: cadastro, edição, capa, filtro, confirmação ao fechar, exclusão
+  - `covers.spec.js`: capa por busca, imagem colada e página do PDF (serviços externos simulados)
   - `notes.spec.js`: citações e anotações, inclusive a partir do leitor, e destaques
   - `collection.spec.js`: filmes, música, diário, listas e vocabulário
   - `library.spec.js`: importar, listar, abrir, voltar, erros
