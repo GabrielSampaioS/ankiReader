@@ -52,14 +52,18 @@ export function createCoverPicker(type, item) {
 
   const useImage = (blob) => choose(() => resizeCover(blob));
 
-  async function fromUrl(url) {
-    let blob;
-    try {
-      blob = await downloadImage(url);
-    } catch {
-      throw new UserError(BLOCKED);
+  // Tenta os endereços em ordem: a capa grande pode falhar e a menor, não.
+  async function fromUrl(...urls) {
+    for (const url of urls) {
+      let blob;
+      try {
+        blob = await downloadImage(url);
+      } catch {
+        continue;
+      }
+      return resizeCover(blob);
     }
-    return resizeCover(blob);
+    throw new UserError(BLOCKED);
   }
 
   // ---------- Arquivo ----------
@@ -163,7 +167,7 @@ export function createCoverPicker(type, item) {
             className: "cover-result",
             title: found.label,
             "aria-label": `Usar capa: ${found.label}`,
-            onclick: () => choose(() => fromUrl(found.image)),
+            onclick: () => choose(() => fromUrl(found.image, found.thumbnail)),
           },
           el("img", { src: found.thumbnail, alt: "", referrerPolicy: "no-referrer" })
         )

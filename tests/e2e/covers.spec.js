@@ -82,6 +82,24 @@ test("imagem que o site não deixa baixar explica o que fazer", async ({ page })
   await expect(status(page)).toContainText("Colar imagem");
 });
 
+test("se a capa grande falha, usa a menor", async ({ page }) => {
+  const image = await png(page, "#00f");
+  await page.route(/openlibrary\.org/, (route) => {
+    const url = route.request().url();
+    if (url.includes("search.json")) {
+      return route.fulfill({ headers: CORS, json: { docs: [{ title: "X", cover_i: 7 }] } });
+    }
+    if (url.endsWith("-L.jpg")) return route.abort();
+    return route.fulfill({ headers: CORS, contentType: "image/png", body: image });
+  });
+  await page.locator("#add-button").click();
+  await field(page, "title").fill("X");
+  await option(page, "Buscar na web").click();
+  await option(page, "Usar capa: X").click();
+  await save(page);
+  expect(await savedColor(page)).toBe("001");
+});
+
 test("sem internet a ficha continua utilizável", async ({ page }) => {
   await page.route(/wikipedia\.org/, (route) => route.abort());
   await page.locator("#main-nav").getByRole("link", { name: "Filmes" }).click();
