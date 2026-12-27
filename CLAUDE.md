@@ -37,7 +37,8 @@ que essas experiências significaram. Não é rede social, SaaS nem dashboard.
 - `src/storage/`: `database.js` (conexão, transações, **migrações**),
   `item-storage.js` (obras), `book-storage.js` (PDF e progresso),
   `record-storage.js` (notas, diário, listas, vocabulário).
-- `server/server.js`: servidor estático local.
+- `server/server.js`: servidor estático local. `server/share.js`: o mesmo app por um
+  túnel temporário da Cloudflare (opcional, `npm run share`).
 
 Arquivos `.mjs` são regras puras, testadas com `node --test`. Textos do usuário
 entram na página com `textContent`/`el()`, nunca como HTML. Erros que o usuário

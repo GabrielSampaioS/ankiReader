@@ -4,6 +4,20 @@
 
 > **Novo rumo:** o Anki Reader virou o **Acervo Pessoal**, um arquivo local e privado de livros, filmes, música, diário, listas e vocabulário. As seções abaixo registram a origem e as decisões do leitor, que hoje é um dos módulos. Princípios, organização do código e etapas: [CLAUDE.md](CLAUDE.md).
 
+## Compartilhar pela internet
+
+`npm run share` publica o app em um endereço HTTPS temporário, usando o túnel gratuito da Cloudflare (sem conta). Instale o `cloudflared` uma vez:
+
+- Windows: `winget install --id Cloudflare.cloudflared`
+- macOS: `brew install cloudflared`
+- Linux: <https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/>
+
+O endereço funciona enquanto o comando estiver rodando; Ctrl+C encerra.
+
+- **Seu acervo não é compartilhado.** O servidor só entrega os arquivos do app. Quem abre o link começa com um acervo vazio, salvo no navegador da própria pessoa.
+- **O endereço muda a cada execução**, e o navegador guarda os dados por endereço: em um novo link, o acervo começa vazio de novo. Serve para demonstração, não para uso contínuo.
+- Qualquer pessoa com o link consegue abrir o app.
+
 ## 1. Visão geral do projeto
 
 O Anki Reader tem como objetivo criar uma experiência semelhante à de um e-reader, com recursos adicionais voltados ao aprendizado de idiomas.

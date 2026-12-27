@@ -25,6 +25,12 @@ app.use(
   "/vendor/pdfjs/web",
   express.static(path.join(ROOT, "vendor", "pdfjs", "web"))
 );
-app.listen(PORT, () => {
-  console.log(`Acervo Pessoal rodando em http://localhost:${PORT}`);
-});
+// `npm run share` importa o app e escolhe a própria porta.
+if (require.main === module) {
+  app.listen(PORT, (error) => {
+    if (error) throw error; // ex.: porta em uso
+    console.log(`Acervo Pessoal rodando em http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;
