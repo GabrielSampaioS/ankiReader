@@ -10,6 +10,7 @@ import { PdfViewer } from "/src/reader/pdf-viewer.js";
 import { resolveEdgeAction } from "/src/reader/reader-math.mjs";
 import { STATUS_LABELS } from "/src/books/book-details.mjs";
 import { createBookForm } from "/src/books/book-form.js";
+import { createCardPanel } from "/src/anki/card-panel.js";
 
 // ---------- Configurações ----------
 
@@ -67,6 +68,13 @@ const bookForm = createBookForm({
     }
     await renderLibrary();
   },
+});
+
+// ---------- Painel do cartão do Anki ----------
+
+const cardPanel = createCardPanel({
+  textLayer: document.getElementById("text-layer"),
+  isReaderActive: () => state.currentBookId !== null,
 });
 
 // ---------- Biblioteca ----------
@@ -271,6 +279,7 @@ async function closeBook() {
   }
 
   state.currentBookId = null;
+  cardPanel.close();
 
   elements.reader.classList.add("hidden");
   document.body.classList.remove("reading");
@@ -285,6 +294,9 @@ async function closeBook() {
 
 function handlePageChange(page, total) {
   updatePageControls(page, total);
+
+  // Trocar de página limpa a seleção; o cartão em edição não faz mais sentido.
+  cardPanel.close();
 
   if (!state.currentBookId) return;
 
