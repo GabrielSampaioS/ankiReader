@@ -680,7 +680,9 @@ body.reading {
   background: transparent;
   border: 0;
 
-  touch-action: manipulation;
+  /* O toque chega ao palco e ao texto embaixo: vira a página e ainda
+     permite selecionar palavras perto das margens. */
+  pointer-events: none;
 }
 
 .edge-left {

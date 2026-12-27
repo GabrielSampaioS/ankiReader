@@ -1,39 +1,6 @@
-const DB_NAME = "anki-reader";
-const DB_VERSION = 1;
-const STORE_NAME = "books";
+import { STORES, requestToPromise, withTransaction } from "./database.js";
 
-
-function openDatabase() {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
-
-    request.onupgradeneeded = () => {
-      const db = request.result;
-
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME, { keyPath: "id" });
-      }
-    };
-
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-function requestToPromise(request) {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-function transactionDone(transaction) {
-  return new Promise((resolve, reject) => {
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error);
-    transaction.onabort = () => reject(transaction.error);
-  });
-}
+const ALL_STORES = [STORES.books, STORES.files, STORES.covers];
 
 function generateId() {
   // crypto.randomUUID só existe em contexto seguro (https/localhost).
@@ -45,71 +12,65 @@ function generateId() {
 }
 
 export async function saveBook(file, cover) {
-  const db = await openDatabase();
-
   const book = {
     id: generateId(),
     name: file.name,
-    file: file,
-    cover,
     currentPage: 1,
     createdAt: Date.now(),
   };
 
-  const transaction = db.transaction(STORE_NAME, "readwrite");
-  transaction.objectStore(STORE_NAME).add(book);
+  await withTransaction(ALL_STORES, "readwrite", (store) => {
+    store(STORES.books).add(book);
+    store(STORES.files).add(file, book.id);
+    if (cover) store(STORES.covers).add(cover, book.id);
+  });
 
-  await transactionDone(transaction);
-  db.close();
-
-  return book;
+  return { ...book, file, cover };
 }
 
-export async function getBook(id) {
-  const db = await openDatabase();
+/** Livro completo, com o PDF (`file`) e a capa (`cover`). */
+export function getBook(id) {
+  return withTransaction(ALL_STORES, "readonly", async (store) => {
+    const [book, file, cover] = await Promise.all([
+      requestToPromise(store(STORES.books).get(id)),
+      requestToPromise(store(STORES.files).get(id)),
+      requestToPromise(store(STORES.covers).get(id)),
+    ]);
 
-  const transaction = db.transaction(STORE_NAME, "readonly");
-  const book = await requestToPromise(
-    transaction.objectStore(STORE_NAME).get(id)
-  );
-
-  db.close();
-
-  return book || null;
+    return book ? { ...book, file, cover } : null;
+  });
 }
 
+/** Livros para a biblioteca: metadados e capa, sem o PDF. */
 export async function getAllBooks() {
-  const db = await openDatabase();
+  const books = await withTransaction(
+    [STORES.books, STORES.covers],
+    "readonly",
+    async (store) => {
+      const [books, ids, covers] = await Promise.all([
+        requestToPromise(store(STORES.books).getAll()),
+        requestToPromise(store(STORES.covers).getAllKeys()),
+        requestToPromise(store(STORES.covers).getAll()),
+      ]);
 
-  const transaction = db.transaction(STORE_NAME, "readonly");
-  const books = await requestToPromise(
-    transaction.objectStore(STORE_NAME).getAll()
+      const coverById = new Map(ids.map((id, i) => [id, covers[i]]));
+      return books.map((book) => ({ ...book, cover: coverById.get(book.id) }));
+    }
   );
-
-  db.close();
 
   return books.sort((a, b) => b.createdAt - a.createdAt);
 }
 
-export async function updateCurrentPage(id, page) {
-  const db = await openDatabase();
+/** Grava o progresso. Mexe só nos metadados; o PDF não é regravado. */
+export function updateCurrentPage(id, page) {
+  return withTransaction([STORES.books], "readwrite", async (store) => {
+    const books = store(STORES.books);
+    const book = await requestToPromise(books.get(id));
 
-  const transaction = db.transaction(STORE_NAME, "readwrite");
-  const store = transaction.objectStore(STORE_NAME);
+    if (!book) throw new Error(`Livro não encontrado: ${id}`);
 
-  const book = await requestToPromise(store.get(id));
-
-  if (!book) {
-    db.close();
-    throw new Error(`Livro não encontrado: ${id}`);
-  }
-
-  // Atualiza somente o campo da página, sem regravar o PDF em outro objeto.
-  book.currentPage = page;
-  store.put(book);
-
-  await transactionDone(transaction);
-  db.close();
-
-  return book;
+    book.currentPage = page;
+    books.put(book);
+    return book;
+  });
 }

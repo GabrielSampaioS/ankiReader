@@ -37,12 +37,14 @@ test("saveBook cria o registro com os valores iniciais esperados", async ({ page
         type: "application/pdf",
       });
       const before = Date.now();
-      const saved = await storage.saveBook(file, arg.cover);
+      const saved = await storage.saveBook(
+        file,
+        new Blob(["capa"], { type: "image/png" })
+      );
       return {
         id: saved.id,
         name: saved.name,
         currentPage: saved.currentPage,
-        cover: saved.cover,
         isCoverBlob: saved.cover instanceof Blob,
         isBlob: saved.file instanceof Blob,
         size: saved.file.size,
@@ -56,7 +58,7 @@ test("saveBook cria o registro com os valores iniciais esperados", async ({ page
   expect(book.name).toBe("a.pdf");
   expect(book.currentPage).toBe(1);
   expect(book.isBlob).toBe(true);
-  expect(book.isCoverBlob).toBe(true);;
+  expect(book.isCoverBlob).toBe(true);
   expect(book.size).toBe(arg.bytes.length);
   expect(book.createdAtOk).toBe(true);
 });
@@ -228,5 +230,109 @@ test("o banco usa o nome, a versão e a store definidos na documentação", asyn
       })
   );
 
-  expect(info).toEqual({ version: 1, stores: ["books"], keyPath: "id" });
+  expect(info).toEqual({
+    version: 2,
+    stores: ["books", "covers", "files"],
+    keyPath: "id",
+  });
+});
+
+test("o registro do livro guarda só metadados; PDF e capa ficam em stores próprias", async ({ page }) => {
+  const result = await withStorage(page, async (storage) => {
+    const saved = await storage.saveBook(new File(["x"], "a.pdf"), new Blob(["capa"]));
+    await storage.updateCurrentPage(saved.id, 2);
+
+    const db = await new Promise((resolve) => {
+      indexedDB.open("anki-reader").onsuccess = (e) => resolve(e.target.result);
+    });
+    const read = (store) =>
+      new Promise((resolve) => {
+        db.transaction(store).objectStore(store).get(saved.id).onsuccess = (e) =>
+          resolve(e.target.result);
+      });
+
+    const out = {
+      fields: Object.keys(await read("books")).sort(),
+      file: await (await read("files")).text(),
+      cover: await (await read("covers")).text(),
+      listed: Object.keys((await storage.getAllBooks())[0]).includes("file"),
+    };
+    db.close();
+    return out;
+  });
+
+  expect(result).toEqual({
+    fields: ["createdAt", "currentPage", "id", "name"],
+    file: "x",
+    cover: "capa",
+    listed: false,
+  });
+});
+
+test("migração da versão 1 preserva PDF, capa e progresso", async ({ browser }) => {
+  // Contexto próprio: o banco antigo precisa existir antes de o app abrir.
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const { bytes } = await fileArg();
+
+  await page.goto("/style.css"); // mesma origem, sem executar o app
+  await page.evaluate(
+    (bytes) =>
+      new Promise((resolve, reject) => {
+        const request = indexedDB.open("anki-reader", 1);
+        request.onupgradeneeded = () =>
+          request.result.createObjectStore("books", { keyPath: "id" });
+        request.onerror = () => reject(request.error);
+        request.onsuccess = () => {
+          const db = request.result;
+          const tx = db.transaction("books", "readwrite");
+          const file = new File([new Uint8Array(bytes)], "antigo.pdf", {
+            type: "application/pdf",
+          });
+          tx.objectStore("books").add({
+            id: "book-1", name: "antigo.pdf", file, cover: new Blob(["capa"]),
+            currentPage: 2, createdAt: 10,
+          });
+          // Livros importados antes de existirem capas.
+          tx.objectStore("books").add({
+            id: "book-2", name: "sem-capa.pdf", file, currentPage: 1, createdAt: 5,
+          });
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+        };
+      }),
+    bytes
+  );
+
+  await page.goto("/");
+  await expect(page.locator("#book-list .book-name")).toHaveText([
+    "antigo.pdf",
+    "sem-capa.pdf",
+  ]);
+
+  const books = await withStorage(page, async (storage) => {
+    const load = async (id) => {
+      const b = await storage.getBook(id);
+      return {
+        page: b.currentPage,
+        createdAt: b.createdAt,
+        bytes: Array.from(new Uint8Array(await b.file.arrayBuffer())),
+        cover: b.cover ? await b.cover.text() : null,
+      };
+    };
+    return [await load("book-1"), await load("book-2")];
+  });
+
+  expect(books).toEqual([
+    { page: 2, createdAt: 10, bytes, cover: "capa" },
+    { page: 1, createdAt: 5, bytes, cover: null },
+  ]);
+
+  await page.locator("#book-list li button").first().click();
+  await expect(page.locator("#page-input")).toHaveValue("2");
+  await expect(page.locator("#page-total")).toHaveText("/ 2");
+
+  await context.close();
 });

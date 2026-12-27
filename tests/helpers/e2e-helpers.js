@@ -64,8 +64,9 @@ async function expectRenderedPage(expect, page, n) {
 /** Lê o registro de um livro diretamente do IndexedDB (fora da UI). */
 function readStoredBooks(page) {
   return page.evaluate(async () => {
-    const { getAllBooks } = await import("/src/storage/book-storage.js");
-    const books = await getAllBooks();
+    const { getAllBooks, getBook } = await import("/src/storage/book-storage.js");
+    const list = await getAllBooks();
+    const books = await Promise.all(list.map((b) => getBook(b.id)));
     return books.map((b) => ({
       id: b.id,
       name: b.name,
@@ -87,16 +88,8 @@ function collectErrors(page) {
   return errors;
 }
 
-/** Gerar capa para teste **/
-const cover = new Blob(["imagem de teste"], {
-  type: "image/png",
-});
-
-
-
 module.exports = {
   pdfFile,
-  cover,
   importPdf,
   openFirstBook,
   waitForRender,

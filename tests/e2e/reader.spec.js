@@ -162,6 +162,40 @@ test.describe("navegação pelas extremidades", () => {
   });
 });
 
+test("as zonas de borda não cobrem o texto e funcionam pelo teclado", async ({ page }) => {
+  await openBookWithPages(page, 3);
+
+  const p = await stagePoint(page, 0.92);
+  const covered = await page.evaluate(
+    ({ x, y }) => Boolean(document.elementFromPoint(x, y).closest(".edge")),
+    p
+  );
+  expect(covered).toBe(false);
+
+  await page.locator("#right-zone").press("Enter");
+  await expectRenderedPage(expect, page, 2);
+  await page.locator("#left-zone").press("Enter");
+  await expectRenderedPage(expect, page, 1);
+});
+
+test("os controles de página já estão prontos quando a página é desenhada", async ({ page }) => {
+  await page.goto("/");
+  await importPdf(page, pdfFile("livro.pdf", { pages: 5 }));
+
+  // Se fossem atualizados depois, apagariam o número que o usuário digitou.
+  await page.evaluate(() => {
+    const canvas = document.getElementById("page-canvas");
+    new MutationObserver(() => {
+      if (canvas.width > 0) {
+        window.totalAtDraw ??= document.getElementById("page-total").textContent;
+      }
+    }).observe(canvas, { attributes: true });
+  });
+
+  await openFirstBook(page);
+  expect(await page.evaluate(() => window.totalAtDraw)).toBe("/ 5");
+});
+
 test.describe("progresso de leitura", () => {
   test("cada mudança de página é gravada no IndexedDB", async ({ page }) => {
     await openBookWithPages(page, 5);

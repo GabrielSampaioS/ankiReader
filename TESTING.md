@@ -23,7 +23,7 @@ Adicione ao `package.json`:
 
 - `tests/unit/` — lógica pura (`reader-math.mjs`), com `node:test`, sem dependências.
 - `tests/e2e/` — Chromium real + servidor real (Playwright):
-  - `storage.spec.js`: IndexedDB (`saveBook`, `getBook`, `getAllBooks`, `updateCurrentPage`)
+  - `storage.spec.js`: IndexedDB (`saveBook`, `getBook`, `getAllBooks`, `updateCurrentPage`) e migração do banco
   - `library.spec.js`: importar, listar, abrir, voltar, erros
   - `reader.spec.js`: navegação, bordas, progresso, ajuste à tela, sem rolagem, resize, alta densidade
   - `rapid-navigation.spec.js`: trocas de página simultâneas (renderização duplicada)

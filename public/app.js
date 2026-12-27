@@ -30,6 +30,8 @@ const elements = {
   prevButton: document.getElementById("prev-button"),
   nextButton: document.getElementById("next-button"),
   backButton: document.getElementById("back-button"),
+  leftZone: document.getElementById("left-zone"),
+  rightZone: document.getElementById("right-zone"),
 };
 
 // ---------- Estado da aplicação ----------
@@ -37,6 +39,7 @@ const elements = {
 const state = {
   currentBookId: null,
   refitFrame: null,
+  coverUrls: [],
 };
 
 // ---------- Visualizador PDF ----------
@@ -44,6 +47,7 @@ const state = {
 const viewer = new PdfViewer({
   container: elements.stage,
   canvas: elements.canvas,
+  onLoad: updatePageControls,
   onPageChange: handlePageChange,
 });
 
@@ -53,6 +57,10 @@ async function renderLibrary() {
   const books = await getAllBooks();
 
   elements.bookList.innerHTML = "";
+  // Sem isso, as capas antigas ficariam na memória a cada atualização.
+  state.coverUrls.forEach((url) => URL.revokeObjectURL(url));
+  state.coverUrls = [];
+
   elements.emptyMessage.classList.toggle("hidden", books.length > 0);
 
   for (const book of books) {
@@ -80,6 +88,7 @@ function createBookItem(book) {
 
   if (book.cover) {
     coverImage.src = URL.createObjectURL(book.cover);
+    state.coverUrls.push(coverImage.src);
   } else {
     const placeholder = document.createElement("div");
     placeholder.className = "book-cover-placeholder";
@@ -133,6 +142,7 @@ async function handleFileImport() {
   try {
     const cover = await generateCover(file);
     await saveBook(file, cover);
+    requestPersistentStorage();
     await renderLibrary();
   } catch (error) {
     console.error("Erro ao salvar PDF:", error);
@@ -140,6 +150,12 @@ async function handleFileImport() {
   } finally {
     elements.fileInput.value = "";
   }
+}
+
+// Pede ao navegador para não apagar o acervo quando faltar espaço em disco.
+// Ele pode recusar; o app funciona do mesmo jeito.
+function requestPersistentStorage() {
+  navigator.storage?.persist?.().catch(() => {});
 }
 
 // ---------- Leitor ----------
@@ -159,7 +175,6 @@ async function openBook(id) {
 
   try {
     await viewer.load(book.file, book.currentPage);
-    updatePageControls(viewer.page, viewer.numPages);
   } catch (error) {
     console.error("Erro ao abrir PDF:", error);
     alert("Não foi possível abrir este PDF.");
@@ -300,6 +315,11 @@ function registerEvents() {
   elements.backButton.addEventListener("click", closeBook);
 
   elements.stage.addEventListener("click", handleStageClick);
+
+  // Toque e mouse atravessam as zonas (ver .edge no CSS) e são tratados pelo
+  // palco. Estes eventos atendem teclado e leitores de tela.
+  elements.leftZone.addEventListener("click", goToPreviousPage);
+  elements.rightZone.addEventListener("click", goToNextPage);
 
   document.addEventListener("keydown", handleKeyboardNavigation);
 }
