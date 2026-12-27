@@ -231,7 +231,7 @@ test("o banco usa o nome, a versão e a store definidos na documentação", asyn
   );
 
   expect(info).toEqual({
-    version: 2,
+    version: 3,
     stores: ["books", "covers", "files"],
     keyPath: "id",
   });
@@ -262,7 +262,10 @@ test("o registro do livro guarda só metadados; PDF e capa ficam em stores próp
   });
 
   expect(result).toEqual({
-    fields: ["createdAt", "currentPage", "id", "name"],
+    fields: [
+      "author", "createdAt", "currentPage", "finishedAt", "id", "name",
+      "publisher", "startedAt", "status", "title", "year",
+    ],
     file: "x",
     cover: "capa",
     listed: false,
@@ -308,8 +311,8 @@ test("migração da versão 1 preserva PDF, capa e progresso", async ({ browser 
 
   await page.goto("/");
   await expect(page.locator("#book-list .book-name")).toHaveText([
-    "antigo.pdf",
-    "sem-capa.pdf",
+    "antigo",
+    "sem-capa",
   ]);
 
   const books = await withStorage(page, async (storage) => {
@@ -318,6 +321,8 @@ test("migração da versão 1 preserva PDF, capa e progresso", async ({ browser 
       return {
         page: b.currentPage,
         createdAt: b.createdAt,
+        status: b.status,
+        startedAt: b.startedAt,
         bytes: Array.from(new Uint8Array(await b.file.arrayBuffer())),
         cover: b.cover ? await b.cover.text() : null,
       };
@@ -326,9 +331,23 @@ test("migração da versão 1 preserva PDF, capa e progresso", async ({ browser 
   });
 
   expect(books).toEqual([
-    { page: 2, createdAt: 10, bytes, cover: "capa" },
-    { page: 1, createdAt: 5, bytes, cover: null },
+    { page: 2, createdAt: 10, status: "reading", startedAt: null, bytes, cover: "capa" },
+    { page: 1, createdAt: 5, status: "want", startedAt: null, bytes, cover: null },
   ]);
+
+  // As migrações rodam em sequência: a 3 não pode recolocar o PDF no registro.
+  const leftovers = await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        indexedDB.open("anki-reader").onsuccess = ({ target: { result: db } }) => {
+          db.transaction("books").objectStore("books").getAll().onsuccess = (e) => {
+            db.close();
+            resolve(e.target.result.filter((b) => "file" in b || "cover" in b).length);
+          };
+        };
+      })
+  );
+  expect(leftovers).toBe(0);
 
   await page.locator("#book-list li button").first().click();
   await expect(page.locator("#page-input")).toHaveValue("2");

@@ -114,7 +114,7 @@ O banco possui as seguintes configurações:
 const DB_NAME = "anki-reader";
 ```
 
-O esquema está na versão 2, com três Object Stores:
+O esquema está na versão 3, com três Object Stores:
 
 | Store | Conteúdo |
 |---|---|
@@ -124,7 +124,7 @@ O esquema está na versão 2, com três Object Stores:
 
 Os binários ficam separados para que salvar o progresso não regrave o PDF inteiro a cada página.
 
-As migrações ficam em `src/storage/database.js`. Bancos da versão 1 são convertidos na primeira abertura, sem perder livros nem progresso.
+As migrações ficam em `src/storage/database.js`. Bancos de versões anteriores são convertidos na primeira abertura, sem perder livros nem progresso.
 
 Cada registro de `books`:
 
@@ -132,6 +132,13 @@ Cada registro de `books`:
 {
   id: "book-001",
   name: "english-book.pdf",
+  title: "english-book",
+  author: null,
+  publisher: null,
+  year: null,
+  status: "want",
+  startedAt: null,
+  finishedAt: null,
   currentPage: 1,
   createdAt: Date.now()
 }
@@ -142,8 +149,11 @@ Cada registro de `books`:
 | Campo | Responsabilidade |
 |---|---|
 | `id` | Identificador único do livro |
-| `name` | Nome original do arquivo |
-| `currentPage` | Última página visitada |
+| `name` | Nome original do arquivo (só em PDFs importados) |
+| `title`, `author`, `publisher`, `year` | Ficha do livro |
+| `status` | `want`, `reading`, `finished`, `paused` ou `abandoned` |
+| `startedAt`, `finishedAt` | Datas de leitura ("AAAA-MM-DD") ou `null` |
+| `currentPage` | Última página visitada (só em livros com PDF) |
 | `createdAt` | Data de importação |
 
 A store `files` guarda o próprio arquivo, sem conversão para Base64.
@@ -159,6 +169,14 @@ O módulo `book-storage.js` concentra as operações de persistência.
 Recebe um arquivo PDF e cria um registro no IndexedDB.
 
 O documento começa com `currentPage = 1`.
+
+**createBook(details, cover)**
+
+Cadastra um livro sem PDF.
+
+**updateBook(id, details, cover)**
+
+Altera a ficha, preservando o PDF e o progresso.
 
 **getBook(id)**
 
@@ -182,6 +200,9 @@ A separação dessas operações evita que a interface precise conhecer os detal
 anki-reader/
 │
 ├── src/
+│   ├── books/
+│   │   ├── book-details.mjs
+│   │   └── book-form.js
 │   ├── reader/
 │   │   ├── pdf-viewer.js
 │   │   ├── cover-generator.js

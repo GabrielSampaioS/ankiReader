@@ -37,9 +37,12 @@
         </div>
       </div>
 
+      <div class="header-actions">
+      <button type="button" class="secondary" id="add-button">Adicionar livro</button>
+
       <label class="file-label" id="import-label">
         <span class="import-icon">+</span>
-        <span>Importar livro</span>
+        <span>Importar PDF</span>
 
         <input
           type="file"
@@ -47,6 +50,7 @@
           accept="application/pdf"
         />
       </label>
+      </div>
     </header>
 
     <main class="library-content">
@@ -66,6 +70,17 @@
           <span class="section-caption">Sua biblioteca pessoal</span>
         </div>
 
+        <div
+          id="status-filter"
+          class="status-filter hidden"
+          role="group"
+          aria-label="Filtrar por status de leitura"
+        ></div>
+
+        <p id="no-match-message" class="no-match hidden">
+          Nenhum livro com este status.
+        </p>
+
         <ul id="book-list" class="book-grid">
           <!--
             Os livros serão adicionados dinamicamente
@@ -79,12 +94,12 @@
           <h3>Sua biblioteca está vazia</h3>
 
           <p>
-            Importe seu primeiro PDF e comece
-            a construir seu vocabulário.
+            Importe um PDF ou use “Adicionar livro”
+            para registrar um livro físico.
           </p>
 
           <label class="file-label empty-import">
-            <span>+ Importar primeiro livro</span>
+            <span>+ Importar primeiro PDF</span>
             <input
               type="file"
               accept="application/pdf"
@@ -184,6 +199,60 @@
 </main>
 
   </section>
+
+  <!-- FICHA DO LIVRO -->
+  <dialog id="book-dialog" class="book-dialog" aria-labelledby="book-form-heading">
+    <form id="book-form" class="book-form" novalidate>
+      <h2 id="book-form-heading"></h2>
+
+      <label class="wide">
+        <span>Título</span>
+        <input name="title" required autocomplete="off" />
+      </label>
+
+      <label class="wide">
+        <span>Autor</span>
+        <input name="author" autocomplete="off" />
+      </label>
+
+      <label>
+        <span>Editora</span>
+        <input name="publisher" autocomplete="off" />
+      </label>
+
+      <label>
+        <span>Ano de publicação</span>
+        <input name="year" inputmode="numeric" autocomplete="off" />
+      </label>
+
+      <label class="wide">
+        <span>Status</span>
+        <select name="status"></select>
+      </label>
+
+      <label>
+        <span>Início da leitura</span>
+        <input name="startedAt" type="date" />
+      </label>
+
+      <label>
+        <span>Conclusão</span>
+        <input name="finishedAt" type="date" />
+      </label>
+
+      <label class="wide">
+        <span>Imagem da capa (opcional)</span>
+        <input name="cover" type="file" accept="image/*" />
+      </label>
+
+      <p id="book-form-error" class="form-error wide" role="alert"></p>
+
+      <div class="form-actions wide">
+        <button type="button" class="secondary" id="book-form-cancel">Cancelar</button>
+        <button type="submit" class="primary" id="book-form-save">Salvar</button>
+      </div>
+    </form>
+  </dialog>
 
   <script type="module" src="/app.js"></script>
 

@@ -27,6 +27,7 @@ que essas experiências significaram. Não é rede social, SaaS nem dashboard.
 ## Código
 
 - `public/`: página, estilos e `app.js` (coordena biblioteca e leitor).
+- `src/books/`: ficha do livro (`book-details.mjs` puro, `book-form.js` diálogo).
 - `src/reader/`: PDF.js, geração de capa e cálculos puros.
 - `src/storage/database.js`: conexão, transações e **migrações** do IndexedDB.
 - `src/storage/book-storage.js`: operações de livros.
@@ -39,10 +40,10 @@ são Blobs em stores próprias, nunca Base64 nem dentro do registro de metadados
 
 ## Etapas
 
-1. **Fundação:** persistência, biblioteca de PDFs, capas, progresso.
+1. **Fundação** (feita): persistência, biblioteca de PDFs, capas, progresso.
 2. **Livros:** cadastro manual, metadados (autor, título, editora, ano), status
    (quero ler, lendo, concluído, abandonado, pausado), datas, avaliação, resenha,
-   citações e anotações.
+   citações e anotações. *Feito: cadastro, metadados, status e datas.*
 3. **Filmes:** cadastro (títulos original e traduzido, diretor, ano), pôsteres,
    status (quero assistir, assistindo, assistido), histórico de datas, avaliação,
    resenha, cenas e citações, listas.

@@ -695,6 +695,174 @@ body.reading {
 
 
 /* ========================================
+   STATUS E FICHA DO LIVRO
+======================================== */
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.status-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  margin-bottom: 28px;
+}
+
+.filter-option {
+  padding: 8px 13px;
+
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+
+  font-size: 12px;
+}
+
+.filter-option[aria-pressed="true"] {
+  color: var(--accent-hover);
+  background: var(--accent-light);
+  border-color: var(--accent);
+}
+
+.no-match {
+  padding: 40px 0;
+
+  color: var(--text-secondary);
+  font-size: 14px;
+  text-align: center;
+}
+
+.book-author {
+  margin-top: 4px;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  font-family: Georgia, serif;
+  font-size: 13px;
+}
+
+.book-status {
+  margin-top: 6px;
+
+  color: var(--accent-hover);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.book-details {
+  margin-top: 8px;
+  padding: 8px 14px;
+
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+
+  font-size: 12px;
+}
+
+.book-details:hover {
+  color: var(--text-primary);
+  background: var(--surface-secondary);
+}
+
+.book-dialog {
+  width: min(520px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+
+  color: var(--text-primary);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.book-dialog::backdrop {
+  background: rgba(32, 35, 25, 0.45);
+}
+
+.book-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+
+  padding: 28px;
+}
+
+.book-form h2,
+.book-form .wide {
+  grid-column: 1 / -1;
+}
+
+.book-form h2 {
+  font-family: Georgia, serif;
+  font-size: 24px;
+  font-weight: 400;
+}
+
+.book-form label > span {
+  display: block;
+  margin-bottom: 6px;
+
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.book-form input,
+.book-form select {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 11px;
+
+  color: inherit;
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+
+  font: inherit;
+  font-size: 16px;
+}
+
+.form-error {
+  color: #a03a2c;
+  font-size: 13px;
+}
+
+.form-error:empty {
+  display: none;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.primary {
+  padding: 10px 18px;
+
+  color: white;
+  background: var(--accent);
+  border: 0;
+  border-radius: var(--radius-sm);
+
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.primary:hover {
+  background: var(--accent-hover);
+}
+
+
+/* ========================================
    RESPONSIVE
 ======================================== */
 

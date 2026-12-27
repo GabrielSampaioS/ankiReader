@@ -11,38 +11,68 @@ export const STORES = {
 
 // MIGRATIONS[n] leva o banco da versão n para a n + 1.
 // Nunca altere uma migração já publicada: acrescente outra ao final.
+// Cada uma chama `done` ao terminar; só então a próxima começa. Se rodassem
+// juntas, uma leria registros que a anterior ainda não converteu.
 const MIGRATIONS = [
-  function createBooks(db) {
+  function createBooks(db, transaction, done) {
     db.createObjectStore(STORES.books, { keyPath: "id" });
+    done();
   },
 
   // Tira os binários do registro do livro: salvar o progresso não precisa
   // mais regravar o PDF inteiro.
-  function splitBinaries(db, transaction) {
+  function splitBinaries(db, transaction, done) {
     const files = db.createObjectStore(STORES.files);
     const covers = db.createObjectStore(STORES.covers);
 
-    transaction.objectStore(STORES.books).openCursor().onsuccess = (event) => {
-      const cursor = event.target.result;
-      if (!cursor) return;
-
-      const { file, cover, ...book } = cursor.value;
+    const convert = ({ file, cover, ...book }) => {
       if (file) files.put(file, book.id);
       if (cover) covers.put(cover, book.id);
-      cursor.update(book);
-      cursor.continue();
+      return book;
     };
+
+    updateEach(transaction.objectStore(STORES.books), convert, done);
+  },
+
+  // Ficha do livro. Quem já passou da primeira página está lendo; a data de
+  // início é desconhecida e fica vazia.
+  function addBookDetails(db, transaction, done) {
+    const convert = (book) => ({
+      ...book,
+      title: book.name.replace(/\.pdf$/i, "").trim() || book.name,
+      author: null,
+      publisher: null,
+      year: null,
+      status: book.currentPage > 1 ? "reading" : "want",
+      startedAt: null,
+      finishedAt: null,
+    });
+
+    updateEach(transaction.objectStore(STORES.books), convert, done);
   },
 ];
+
+function updateEach(store, convert, done) {
+  store.openCursor().onsuccess = (event) => {
+    const cursor = event.target.result;
+    if (!cursor) return done();
+
+    cursor.update(convert(cursor.value));
+    cursor.continue();
+  };
+}
 
 function openDatabase() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, MIGRATIONS.length);
 
     request.onupgradeneeded = (event) => {
-      for (const migrate of MIGRATIONS.slice(event.oldVersion)) {
-        migrate(request.result, request.transaction);
-      }
+      const run = (version) => {
+        MIGRATIONS[version]?.(request.result, request.transaction, () =>
+          run(version + 1)
+        );
+      };
+      run(event.oldVersion);
     };
 
     request.onsuccess = () => resolve(request.result);

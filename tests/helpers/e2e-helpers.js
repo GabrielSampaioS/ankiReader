@@ -13,7 +13,7 @@ function pdfFile(name = "livro.pdf", options) {
 async function importPdf(page, file) {
   await page.locator("#file-input").setInputFiles(file);
   await page
-    .locator("#book-list .book-name", { hasText: file.name })
+    .locator("#book-list .book-name", { hasText: file.name.replace(/\.pdf$/, "") })
     .first()
     .waitFor();
 }

@@ -20,6 +20,8 @@ test("app.js é servido como JavaScript", async ({ request }) => {
 for (const file of [
   "/src/storage/book-storage.js",
   "/src/storage/database.js",
+  "/src/books/book-form.js",
+  "/src/books/book-details.mjs",
   "/src/reader/pdf-viewer.js",
   "/src/reader/reader-math.mjs",
 ]) {

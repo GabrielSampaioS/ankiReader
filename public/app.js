@@ -8,6 +8,8 @@ import {
 import { generateCover } from "/src/reader/cover-generator.js";
 import { PdfViewer } from "/src/reader/pdf-viewer.js";
 import { resolveEdgeAction } from "/src/reader/reader-math.mjs";
+import { STATUS_LABELS } from "/src/books/book-details.mjs";
+import { createBookForm } from "/src/books/book-form.js";
 
 // ---------- Configurações ----------
 
@@ -19,6 +21,9 @@ const elements = {
   fileInput: document.getElementById("file-input"),
   appHeader: document.getElementById("app-header"),
   bookList: document.getElementById("book-list"),
+  addButton: document.getElementById("add-button"),
+  statusFilter: document.getElementById("status-filter"),
+  noMatchMessage: document.getElementById("no-match-message"),
   emptyMessage: document.getElementById("empty-message"),
   libraryView: document.getElementById("library-view"),
   reader: document.getElementById("reader"),
@@ -40,6 +45,7 @@ const state = {
   currentBookId: null,
   refitFrame: null,
   coverUrls: [],
+  statusFilter: null, // null = todos
 };
 
 // ---------- Visualizador PDF ----------
@@ -49,6 +55,18 @@ const viewer = new PdfViewer({
   canvas: elements.canvas,
   onLoad: updatePageControls,
   onPageChange: handlePageChange,
+});
+
+// ---------- Ficha do livro ----------
+
+const bookForm = createBookForm({
+  onSaved: async ({ isNew }) => {
+    if (isNew) {
+      state.statusFilter = null; // o livro novo precisa aparecer
+      requestPersistentStorage();
+    }
+    await renderLibrary();
+  },
 });
 
 // ---------- Biblioteca ----------
@@ -63,12 +81,55 @@ async function renderLibrary() {
 
   elements.emptyMessage.classList.toggle("hidden", books.length > 0);
 
-  for (const book of books) {
+  renderStatusFilter(books);
+
+  const visible = books.filter(
+    (book) => !state.statusFilter || book.status === state.statusFilter
+  );
+  elements.noMatchMessage.classList.toggle(
+    "hidden",
+    books.length === 0 || visible.length > 0
+  );
+
+  for (const book of visible) {
     const item = createBookItem(book);
     elements.bookList.append(item);
   }
 }
 
+function renderStatusFilter(books) {
+  elements.statusFilter.classList.toggle("hidden", books.length === 0);
+
+  const options = [[null, "Todos"], ...Object.entries(STATUS_LABELS)];
+
+  elements.statusFilter.replaceChildren(
+    ...options.map(([status, label]) => {
+      const total = status
+        ? books.filter((book) => book.status === status).length
+        : books.length;
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "filter-option";
+      button.textContent = `${label} (${total})`;
+      button.setAttribute("aria-pressed", String(state.statusFilter === status));
+      button.addEventListener("click", async () => {
+        state.statusFilter = status;
+        await renderLibrary();
+        // A lista foi recriada: devolve o foco para quem usa teclado.
+        elements.statusFilter.querySelector('[aria-pressed="true"]').focus();
+      });
+      return button;
+    })
+  );
+}
+
+function createTextLine(className, text) {
+  const line = document.createElement("p");
+  line.className = className;
+  line.textContent = text;
+  return line;
+}
 
 function createBookItem(book) {
   const item = document.createElement("li");
@@ -77,14 +138,14 @@ function createBookItem(book) {
   const openButton = document.createElement("button");
   openButton.className = "book-open";
   openButton.type = "button";
-  openButton.setAttribute("aria-label", `Abrir ${book.name}`);
+  openButton.setAttribute("aria-label", `Abrir ${book.title}`);
 
   const cover = document.createElement("div");
   cover.className = "book-cover";
 
   const coverImage = document.createElement("img");
   coverImage.className = "book-cover-image";
-  coverImage.alt = `Capa de ${book.name}`;
+  coverImage.alt = `Capa de ${book.title}`;
 
   if (book.cover) {
     coverImage.src = URL.createObjectURL(book.cover);
@@ -92,7 +153,7 @@ function createBookItem(book) {
   } else {
     const placeholder = document.createElement("div");
     placeholder.className = "book-cover-placeholder";
-    placeholder.textContent = "PDF";
+    placeholder.append(createTextLine("cover-label", book.title));
     cover.append(placeholder);
   }
 
@@ -101,22 +162,33 @@ function createBookItem(book) {
 
   const name = document.createElement("h3");
   name.className = "book-name";
-  name.textContent = book.name;
-
-  const meta = document.createElement("p");
-  meta.className = "book-meta";
-  meta.textContent = `Página atual: ${book.currentPage}`;
+  name.textContent = book.title;
 
   if (book.cover) {
     cover.append(coverImage);
   }
 
-  info.append(name, meta);
+  info.append(name);
+  if (book.author) info.append(createTextLine("book-author", book.author));
+  info.append(createTextLine("book-status", STATUS_LABELS[book.status]));
+  if (book.hasFile) {
+    info.append(createTextLine("book-meta", `Página atual: ${book.currentPage}`));
+  }
   openButton.append(cover, info);
 
-  openButton.addEventListener("click", () => openBook(book.id));
+  // Sem PDF não há o que ler: a capa abre a ficha.
+  openButton.addEventListener("click", () =>
+    book.hasFile ? openBook(book.id) : bookForm.open(book)
+  );
 
-  item.append(openButton);
+  const detailsButton = document.createElement("button");
+  detailsButton.className = "book-details";
+  detailsButton.type = "button";
+  detailsButton.textContent = "Ficha";
+  detailsButton.setAttribute("aria-label", `Ficha de ${book.title}`);
+  detailsButton.addEventListener("click", () => bookForm.open(book));
+
+  item.append(openButton, detailsButton);
 
   return item;
 }
@@ -142,6 +214,7 @@ async function handleFileImport() {
   try {
     const cover = await generateCover(file);
     await saveBook(file, cover);
+    state.statusFilter = null; // o livro novo precisa aparecer
     requestPersistentStorage();
     await renderLibrary();
   } catch (error) {
@@ -169,7 +242,7 @@ async function openBook(id) {
   }
 
   state.currentBookId = book.id;
-  elements.readerTitle.textContent = book.name;
+  elements.readerTitle.textContent = book.title;
 
   showReader();
 
@@ -308,6 +381,8 @@ resizeObserver.observe(elements.stage);
 
 function registerEvents() {
   elements.fileInput.addEventListener("change", handleFileImport);
+
+  elements.addButton.addEventListener("click", () => bookForm.open());
 
   elements.prevButton.addEventListener("click", goToPreviousPage);
   elements.nextButton.addEventListener("click", goToNextPage);
