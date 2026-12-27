@@ -10,7 +10,7 @@
 
   <meta name="theme-color" content="#f5f5f2" />
 
-  <title>Anki Reader</title>
+  <title>Acervo Pessoal</title>
 
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 
@@ -24,7 +24,7 @@
 
 <body>
 
-  <!-- BIBLIOTECA -->
+  <!-- ACERVO -->
   <div id="library-view" class="library">
 
     <header id="app-header" class="app-header">
@@ -32,73 +32,65 @@
         <div class="brand-icon">A</div>
 
         <div class="brand-info">
-          <h1>Anki Reader</h1>
-          <span>Read. Understand. Remember.</span>
+          <h1>Acervo Pessoal</h1>
+          <span>Livros, filmes, música e ideias.</span>
         </div>
       </div>
 
-      <div class="header-actions">
-      <button type="button" class="secondary" id="add-button">Adicionar livro</button>
-
-      <label class="file-label" id="import-label">
-        <span class="import-icon">+</span>
-        <span>Importar PDF</span>
-
-        <input
-          type="file"
-          id="file-input"
-          accept="application/pdf"
-        />
-      </label>
-      </div>
+      <nav id="main-nav" class="main-nav" aria-label="Seções do acervo">
+        <a href="#livros">Livros</a>
+        <a href="#filmes">Filmes</a>
+        <a href="#musica">Música</a>
+        <a href="#diario">Diário</a>
+        <a href="#listas">Listas</a>
+        <a href="#vocabulario">Vocabulário</a>
+      </nav>
     </header>
 
     <main class="library-content">
 
-      <section class="library-heading">
-        <div>
-          <span class="eyebrow">SUA COLEÇÃO</span>
-          <h2>Minha biblioteca</h2>
-          <p>Seus livros, seu ritmo de aprendizado.</p>
+      <!-- Livros, filmes ou música, conforme a rota -->
+      <section id="catalog-view" class="view">
+        <div class="library-heading">
+          <div>
+            <h2 id="catalog-heading"></h2>
+            <p id="catalog-caption"></p>
+          </div>
+
+          <div class="header-actions">
+            <button type="button" class="secondary" id="add-button"></button>
+
+            <label class="file-label" id="import-label">
+              <span class="import-icon">+</span>
+              <span>Importar PDF</span>
+              <input type="file" id="file-input" accept="application/pdf" />
+            </label>
+          </div>
         </div>
-      </section>
 
-      <section class="books-section">
+        <div id="catalog-controls" class="catalog-controls hidden">
+          <div
+            id="status-filter"
+            class="status-filter"
+            role="group"
+            aria-label="Filtrar por status"
+          ></div>
 
-        <div class="section-heading">
-          <h3>Todos os livros</h3>
-          <span class="section-caption">Sua biblioteca pessoal</span>
+          <label class="sort">
+            <span>Ordenar por</span>
+            <select id="sort-select"></select>
+          </label>
         </div>
 
-        <div
-          id="status-filter"
-          class="status-filter hidden"
-          role="group"
-          aria-label="Filtrar por status de leitura"
-        ></div>
+        <p id="no-match-message" class="muted hidden"></p>
 
-        <p id="no-match-message" class="no-match hidden">
-          Nenhum livro com este status.
-        </p>
-
-        <ul id="book-list" class="book-grid">
-          <!--
-            Os livros serão adicionados dinamicamente
-            pelo JavaScript.
-          -->
-        </ul>
+        <ul id="book-list" class="book-grid"></ul>
 
         <div id="empty-message" class="empty-state hidden">
-          <div class="empty-icon">⌑</div>
+          <h3 id="empty-heading"></h3>
+          <p id="empty-hint"></p>
 
-          <h3>Sua biblioteca está vazia</h3>
-
-          <p>
-            Importe um PDF ou use “Adicionar livro”
-            para registrar um livro físico.
-          </p>
-
-          <label class="file-label empty-import">
+          <label class="file-label empty-import" id="empty-import">
             <span>+ Importar primeiro PDF</span>
             <input
               type="file"
@@ -107,14 +99,59 @@
             />
           </label>
         </div>
+      </section>
 
+      <section id="journal-view" class="view hidden">
+        <div class="library-heading">
+          <div>
+            <h2>Diário</h2>
+            <p>Ideias, descobertas e o que cada obra deixou em você.</p>
+          </div>
+          <button type="button" class="primary" id="journal-add">Novo registro</button>
+        </div>
+
+        <p id="journal-empty" class="muted hidden">
+          Nenhum registro ainda. Comece pelo que você está pensando hoje.
+        </p>
+        <div id="journal-list" class="reading-column"></div>
+      </section>
+
+      <section id="lists-view" class="view hidden">
+        <div class="library-heading">
+          <div>
+            <h2>Listas</h2>
+            <p>Coleções suas, com livros, filmes e álbuns juntos.</p>
+          </div>
+          <button type="button" class="primary" id="list-add">Nova lista</button>
+        </div>
+
+        <p id="lists-empty" class="muted hidden">Nenhuma lista ainda.</p>
+        <div id="lists"></div>
+      </section>
+
+      <section id="vocabulary-view" class="view hidden">
+        <div class="library-heading">
+          <div>
+            <h2>Vocabulário</h2>
+            <p>Palavras encontradas nas leituras, com a frase original.</p>
+          </div>
+          <button type="button" class="secondary" id="words-export">
+            Baixar tudo para o Anki
+          </button>
+        </div>
+
+        <p id="words-empty" class="muted hidden">
+          Nenhuma palavra ainda. Selecione um texto no leitor e toque em
+          “Guardar no vocabulário”.
+        </p>
+        <ul id="word-list" class="reading-column word-list"></ul>
       </section>
 
     </main>
 
     <footer class="library-footer">
-      <span>Anki Reader</span>
-      <span>Um espaço para aprender através da leitura.</span>
+      <span>Acervo Pessoal</span>
+      <span>Guardado só neste navegador.</span>
     </footer>
 
   </div>
@@ -138,6 +175,8 @@
         <span class="document-indicator"></span>
         <span id="reader-title" class="reader-title"></span>
       </div>
+
+      <button type="button" class="secondary" id="annotate-button">Anotar</button>
 
       <div class="reader-navigation">
 
@@ -234,7 +273,12 @@
 
       <p id="card-context" class="card-context" hidden></p>
 
+      <div id="card-dictionaries" class="card-actions"></div>
+
       <div class="card-actions">
+        <button type="button" id="card-save" class="secondary">
+          Guardar no vocabulário
+        </button>
         <button type="button" id="card-share" class="card-primary">
           Enviar ao AnkiDroid
         </button>
@@ -253,58 +297,54 @@
 
   </section>
 
-  <!-- FICHA DO LIVRO -->
-  <dialog id="book-dialog" class="book-dialog" aria-labelledby="book-form-heading">
-    <form id="book-form" class="book-form" novalidate>
-      <h2 id="book-form-heading"></h2>
+  <!-- FORMULÁRIO (fichas, diário, listas, vocabulário) -->
+  <dialog id="form-dialog" class="book-dialog" aria-labelledby="form-heading">
+    <form id="record-form" class="book-form" novalidate>
+      <h2 id="form-heading"></h2>
 
-      <label class="wide">
-        <span>Título</span>
-        <input name="title" required autocomplete="off" />
-      </label>
+      <div id="form-fields" class="form-fields wide"></div>
 
-      <label class="wide">
-        <span>Autor</span>
-        <input name="author" autocomplete="off" />
-      </label>
-
-      <label>
-        <span>Editora</span>
-        <input name="publisher" autocomplete="off" />
-      </label>
-
-      <label>
-        <span>Ano de publicação</span>
-        <input name="year" inputmode="numeric" autocomplete="off" />
-      </label>
-
-      <label class="wide">
-        <span>Status</span>
-        <select name="status"></select>
-      </label>
-
-      <label>
-        <span>Início da leitura</span>
-        <input name="startedAt" type="date" />
-      </label>
-
-      <label>
-        <span>Conclusão</span>
-        <input name="finishedAt" type="date" />
-      </label>
-
-      <label class="wide">
-        <span>Imagem da capa (opcional)</span>
-        <input name="cover" type="file" accept="image/*" />
-      </label>
-
-      <p id="book-form-error" class="form-error wide" role="alert"></p>
+      <p id="form-error" class="form-error wide" role="alert"></p>
 
       <div class="form-actions wide">
-        <button type="button" class="secondary" id="book-form-cancel">Cancelar</button>
-        <button type="submit" class="primary" id="book-form-save">Salvar</button>
+        <button type="button" class="danger" id="form-delete" hidden></button>
+        <button type="button" class="secondary" id="form-cancel">Cancelar</button>
+        <button type="submit" class="primary" id="form-save">Salvar</button>
       </div>
     </form>
+  </dialog>
+
+  <!-- CITAÇÕES E ANOTAÇÕES -->
+  <dialog id="notes-dialog" class="book-dialog" aria-labelledby="notes-heading">
+    <form id="notes-form" class="book-form" novalidate>
+      <h2 id="notes-heading"></h2>
+
+      <label>
+        <span>Tipo</span>
+        <select name="kind"></select>
+      </label>
+
+      <label>
+        <span id="notes-place-label"></span>
+        <input name="place" autocomplete="off" />
+      </label>
+
+      <label class="wide">
+        <span>Texto</span>
+        <textarea name="text" rows="4"></textarea>
+      </label>
+
+      <p id="notes-error" class="form-error wide" role="alert"></p>
+
+      <div class="form-actions wide">
+        <button type="button" class="secondary" id="notes-close">Fechar</button>
+        <button type="submit" class="primary" id="notes-save">Adicionar</button>
+      </div>
+    </form>
+
+    <p id="notes-empty" class="notes-empty" hidden>Nenhuma citação ou anotação ainda.</p>
+    <ul id="notes-list" class="notes-list"></ul>
+    <div id="notes-journal" class="notes-journal"></div>
   </dialog>
 
   <script type="module" src="/app.js"></script>

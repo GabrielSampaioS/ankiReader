@@ -26,5 +26,5 @@ app.use(
   express.static(path.join(ROOT, "vendor", "pdfjs", "web"))
 );
 app.listen(PORT, () => {
-  console.log(`Anki Reader rodando em http://localhost:${PORT}`);
+  console.log(`Acervo Pessoal rodando em http://localhost:${PORT}`);
 });

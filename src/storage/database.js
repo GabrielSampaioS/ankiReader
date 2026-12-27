@@ -5,8 +5,14 @@ const DB_NAME = "anki-reader";
 
 export const STORES = {
   books: "books", // metadados, keyPath "id"
+  movies: "movies",
+  albums: "albums",
   files: "files", // PDF (Blob), chave = id do livro
-  covers: "covers", // capa reduzida (Blob), chave = id do livro
+  covers: "covers", // capa reduzida (Blob), chave = id da obra
+  notes: "notes", // citações e anotações, keyPath "id", índice "itemId"
+  journal: "journal", // diário; `itemIds` liga às obras
+  lists: "lists", // coleções; `itemIds` em ordem de inclusão
+  words: "words", // vocabulário encontrado nas leituras
 };
 
 // MIGRATIONS[n] leva o banco da versão n para a n + 1.
@@ -50,6 +56,17 @@ const MIGRATIONS = [
 
     updateEach(transaction.objectStore(STORES.books), convert, done);
   },
+
+  // Filmes, álbuns, notas, diário, listas e vocabulário.
+  function expandCatalog(db, transaction, done) {
+    for (const name of ["movies", "albums", "journal", "lists", "words"]) {
+      db.createObjectStore(name, { keyPath: "id" });
+    }
+    db.createObjectStore("notes", { keyPath: "id" }).createIndex("itemId", "itemId");
+
+    const convert = (book) => ({ ...book, genres: [], rating: null, review: null });
+    updateEach(transaction.objectStore(STORES.books), convert, done);
+  },
 ];
 
 function updateEach(store, convert, done) {
@@ -78,6 +95,15 @@ function openDatabase() {
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
+}
+
+export function generateId(prefix) {
+  // crypto.randomUUID só existe em contexto seguro (https/localhost).
+  if (globalThis.crypto && typeof globalThis.crypto.randomUUID === "function") {
+    return `${prefix}-${globalThis.crypto.randomUUID()}`;
+  }
+
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 export function requestToPromise(request) {

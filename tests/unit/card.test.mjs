@@ -91,27 +91,27 @@ test("buildCard e buildSharePayload", async (t) => {
 
 test("buildImportFile", async (t) => {
   await t.test("cabeçalho com diretivas e uma linha por nota", () => {
-    const file = buildImportFile({ front: "brown", back: "marrom" });
+    const file = buildImportFile([{ front: "brown", back: "marrom" }]);
     assert.equal(file, "#separator:tab\n#html:false\nbrown\tmarrom\n");
   });
 
   await t.test("campos com quebra de linha vão entre aspas", () => {
-    const file = buildImportFile({ front: "brown", back: "marrom\n\nThe fox." });
+    const file = buildImportFile([{ front: "brown", back: "marrom\n\nThe fox." }]);
     assert.equal(file, '#separator:tab\n#html:false\nbrown\t"marrom\n\nThe fox."\n');
   });
 
   await t.test("aspas dentro do campo são duplicadas", () => {
-    const file = buildImportFile({ front: 'say "hi"', back: "oi" });
+    const file = buildImportFile([{ front: 'say "hi"', back: "oi" }]);
     assert.ok(file.includes('"say ""hi"""\toi'));
   });
 
   await t.test("tab dentro do campo não quebra as colunas", () => {
-    const file = buildImportFile({ front: "a\tb", back: "c" });
+    const file = buildImportFile([{ front: "a\tb", back: "c" }]);
     assert.ok(file.includes('"a\tb"\tc'));
   });
 
   await t.test("verso vazio mantém as duas colunas", () => {
-    const file = buildImportFile({ front: "brown", back: "" });
+    const file = buildImportFile([{ front: "brown", back: "" }]);
     assert.ok(file.endsWith("brown\t\n"));
   });
 });

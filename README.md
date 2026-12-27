@@ -1,8 +1,8 @@
-# Anki Reader
+# Acervo Pessoal
 
 > Um leitor de PDF desenvolvido para facilitar o aprendizado de inglês durante a leitura, permitindo consultar palavras, compreender seu contexto e adicionar vocabulário ao Anki sem interromper a experiência de leitura.
 
-> **Novo rumo:** o projeto está se tornando o **Acervo Pessoal**, um arquivo local e privado de livros, filmes, músicas, ideias e anotações. O leitor descrito aqui passa a ser um de seus módulos. Princípios e etapas do acervo: [CLAUDE.md](CLAUDE.md).
+> **Novo rumo:** o Anki Reader virou o **Acervo Pessoal**, um arquivo local e privado de livros, filmes, música, diário, listas e vocabulário. As seções abaixo registram a origem e as decisões do leitor, que hoje é um dos módulos. Princípios, organização do código e etapas: [CLAUDE.md](CLAUDE.md).
 
 ## 1. Visão geral do projeto
 
@@ -114,13 +114,17 @@ O banco possui as seguintes configurações:
 const DB_NAME = "anki-reader";
 ```
 
-O esquema está na versão 3, com três Object Stores:
+O esquema está na versão 4. As principais Object Stores:
 
 | Store | Conteúdo |
 |---|---|
 | `books` | Metadados do livro (chave `id`) |
 | `files` | PDF como Blob (chave = id do livro) |
-| `covers` | Capa reduzida como Blob (chave = id do livro) |
+| `covers` | Capa reduzida como Blob (chave = id da obra) |
+| `movies`, `albums` | Filmes e álbuns |
+| `notes` | Citações e anotações (índice `itemId`) |
+| `journal`, `lists` | Diário e listas, ligados às obras por `itemIds` |
+| `words` | Vocabulário das leituras |
 
 Os binários ficam separados para que salvar o progresso não regrave o PDF inteiro a cada página.
 
@@ -153,6 +157,7 @@ Cada registro de `books`:
 | `title`, `author`, `publisher`, `year` | Ficha do livro |
 | `status` | `want`, `reading`, `finished`, `paused` ou `abandoned` |
 | `startedAt`, `finishedAt` | Datas de leitura ("AAAA-MM-DD") ou `null` |
+| `genres`, `rating`, `review` | Gêneros, nota de 0,5 a 5 e resenha |
 | `currentPage` | Última página visitada (só em livros com PDF) |
 | `createdAt` | Data de importação |
 
@@ -169,14 +174,6 @@ O módulo `book-storage.js` concentra as operações de persistência.
 Recebe um arquivo PDF e cria um registro no IndexedDB.
 
 O documento começa com `currentPage = 1`.
-
-**createBook(details, cover)**
-
-Cadastra um livro sem PDF.
-
-**updateBook(id, details, cover)**
-
-Altera a ficha, preservando o PDF e o progresso.
 
 **getBook(id)**
 
@@ -196,53 +193,7 @@ A separação dessas operações evita que a interface precise conhecer os detal
 
 ## 5. Estrutura atual do projeto
 
-```text
-anki-reader/
-│
-├── src/
-│   ├── books/
-│   │   ├── book-details.mjs
-│   │   └── book-form.js
-│   ├── reader/
-│   │   ├── pdf-viewer.js
-│   │   ├── cover-generator.js
-│   │   └── reader-math.mjs
-│   └── storage/
-│       ├── database.js
-│       └── book-storage.js
-│
-├── public/
-│   ├── index.html
-│   └── app.js
-│
-├── server/
-│   └── server.js
-│
-├── package.json
-└── node_modules/
-```
-
-### Responsabilidades dos arquivos
-
-**src/storage/book-storage.js**
-
-Operações de livros (salvar, listar, abrir, progresso).
-
-**src/storage/database.js**
-
-Conexão, transações e migrações do IndexedDB.
-
-**public/index.html**
-
-Contém a estrutura da interface, incluindo o campo de seleção de PDF e a biblioteca.
-
-**public/app.js**
-
-Controla as interações da interface e utiliza as funções do armazenamento local.
-
-**server/server.js**
-
-Será responsável por iniciar o servidor Express e disponibilizar os arquivos estáticos.
+A organização do código está descrita em [CLAUDE.md](CLAUDE.md#código).
 
 ---
 
@@ -372,22 +323,22 @@ Isso permite evoluir cada parte sem concentrar toda a lógica em um único arqui
 ### Etapa 4 — Seleção de texto
 
 - [x] Implementar Text Layer.
-- [ ] Capturar a palavra selecionada.
-- [ ] Identificar a frase correspondente.
+- [x] Capturar a palavra selecionada.
+- [x] Identificar a frase correspondente.
 - [ ] Recuperar a página e a posição da seleção.
 
 ### Etapa 5 — Vocabulário
 
 - [ ] Consultar definições em inglês.
 - [ ] Consultar tradução em português.
-- [ ] Exibir a frase original.
-- [ ] Apresentar uma janela de consulta sem sair do leitor.
+- [x] Exibir a frase original.
+- [x] Apresentar uma janela de consulta sem sair do leitor.
 
 ### Etapa 6 — Integração com Anki
 
 - [ ] Integrar com AnkiDroid.
 - [ ] Criar modelo de cartão.
-- [ ] Enviar palavra, definição e frase.
+- [x] Enviar palavra, definição e frase.
 - [ ] Confirmar criação da nota.
 
 ---

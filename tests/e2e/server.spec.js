@@ -8,7 +8,7 @@ const JS_MIME = /(text|application)\/javascript/;
 test("a página inicial é servida", async ({ request }) => {
   const res = await request.get("/");
   expect(res.status()).toBe(200);
-  expect(await res.text()).toContain("Anki Reader");
+  expect(await res.text()).toContain("Acervo Pessoal");
 });
 
 test("app.js é servido como JavaScript", async ({ request }) => {
@@ -20,8 +20,7 @@ test("app.js é servido como JavaScript", async ({ request }) => {
 for (const file of [
   "/src/storage/book-storage.js",
   "/src/storage/database.js",
-  "/src/books/book-form.js",
-  "/src/books/book-details.mjs",
+  "/src/catalog/types.mjs",
   "/src/reader/pdf-viewer.js",
   "/src/reader/reader-math.mjs",
 ]) {

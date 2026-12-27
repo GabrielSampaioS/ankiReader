@@ -24,11 +24,14 @@ Adicione ao `package.json`:
 - `tests/unit/` — lógica pura, com `node:test`, sem dependências:
   - `reader-math.test.mjs`: limite de página, escala de ajuste, zonas de borda
   - `sentence.test.mjs`: frase de contexto de uma seleção (abreviações, iniciais, trechos longos)
-  - `book-details.test.mjs`: campos, status e validação da ficha do livro
+  - `item-details.test.mjs`: fichas das obras, ordenação, datas e diário
+  - `note.test.mjs`: citações e anotações
   - `card.test.mjs`: frente/verso do cartão, payload do compartilhamento, arquivo de importação
 - `tests/e2e/` — Chromium real + servidor real (Playwright):
   - `storage.spec.js`: IndexedDB (`saveBook`, `getBook`, `getAllBooks`, `updateCurrentPage`) e migração do banco
-  - `book-form.spec.js`: cadastro manual, edição da ficha, capa, filtro por status
+  - `books.spec.js`: cadastro, edição, capa, filtro, confirmação ao fechar, exclusão
+  - `notes.spec.js`: citações e anotações, inclusive a partir do leitor, e destaques
+  - `collection.spec.js`: filmes, música, diário, listas e vocabulário
   - `library.spec.js`: importar, listar, abrir, voltar, erros
   - `reader.spec.js`: navegação, bordas, progresso, ajuste à tela, sem rolagem, resize, alta densidade
   - `rapid-navigation.spec.js`: trocas de página simultâneas (renderização duplicada)

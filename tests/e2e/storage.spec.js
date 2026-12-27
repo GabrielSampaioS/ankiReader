@@ -231,8 +231,10 @@ test("o banco usa o nome, a versão e a store definidos na documentação", asyn
   );
 
   expect(info).toEqual({
-    version: 3,
-    stores: ["books", "covers", "files"],
+    version: 4,
+    stores: [
+      "albums", "books", "covers", "files", "journal", "lists", "movies", "notes", "words",
+    ],
     keyPath: "id",
   });
 });
@@ -263,8 +265,8 @@ test("o registro do livro guarda só metadados; PDF e capa ficam em stores próp
 
   expect(result).toEqual({
     fields: [
-      "author", "createdAt", "currentPage", "finishedAt", "id", "name",
-      "publisher", "startedAt", "status", "title", "year",
+      "author", "createdAt", "currentPage", "finishedAt", "genres", "id", "name",
+      "publisher", "rating", "review", "startedAt", "status", "title", "year",
     ],
     file: "x",
     cover: "capa",
@@ -322,6 +324,7 @@ test("migração da versão 1 preserva PDF, capa e progresso", async ({ browser 
         page: b.currentPage,
         createdAt: b.createdAt,
         status: b.status,
+        genres: b.genres,
         startedAt: b.startedAt,
         bytes: Array.from(new Uint8Array(await b.file.arrayBuffer())),
         cover: b.cover ? await b.cover.text() : null,
@@ -331,8 +334,8 @@ test("migração da versão 1 preserva PDF, capa e progresso", async ({ browser 
   });
 
   expect(books).toEqual([
-    { page: 2, createdAt: 10, status: "reading", startedAt: null, bytes, cover: "capa" },
-    { page: 1, createdAt: 5, status: "want", startedAt: null, bytes, cover: null },
+    { page: 2, createdAt: 10, status: "reading", genres: [], startedAt: null, bytes, cover: "capa" },
+    { page: 1, createdAt: 5, status: "want", genres: [], startedAt: null, bytes, cover: null },
   ]);
 
   // As migrações rodam em sequência: a 3 não pode recolocar o PDF no registro.

@@ -26,12 +26,22 @@ que essas experiências significaram. Não é rede social, SaaS nem dashboard.
 
 ## Código
 
-- `public/`: página, estilos e `app.js` (coordena biblioteca e leitor).
-- `src/books/`: ficha do livro (`book-details.mjs` puro, `book-form.js` diálogo).
-- `src/reader/`: PDF.js, geração de capa e cálculos puros.
-- `src/storage/database.js`: conexão, transações e **migrações** do IndexedDB.
-- `src/storage/book-storage.js`: operações de livros.
+- `public/`: página, estilos e `app.js` (rotas por `#hash` e leitor).
+- `src/catalog/`: livros, filmes e álbuns. `types.mjs` descreve cada tipo (campos,
+  status, notas); fichas, filtros e armazenamento seguem essa configuração. Um
+  campo ou tipo novo entra ali (tipo novo também exige store e rota no menu).
+- `src/notes/`: citações e anotações de uma obra.
+- `src/journal/`, `src/lists/`, `src/vocabulary/`: diário, listas, vocabulário.
+- `src/reader/`: PDF.js, capas, seleção de texto e destaques. `src/anki/`: cartão.
+- `src/shared/`: formulário em diálogo, seletor de obras, datas, DOM.
+- `src/storage/`: `database.js` (conexão, transações, **migrações**),
+  `item-storage.js` (obras), `book-storage.js` (PDF e progresso),
+  `record-storage.js` (notas, diário, listas, vocabulário).
 - `server/server.js`: servidor estático local.
+
+Arquivos `.mjs` são regras puras, testadas com `node --test`. Textos do usuário
+entram na página com `textContent`/`el()`, nunca como HTML. Erros que o usuário
+deve ler usam `UserError`.
 
 O banco se chama `anki-reader`; não renomear, senão os livros existentes somem.
 Para mudar o esquema, acrescente uma função ao final de `MIGRATIONS` e um teste
@@ -40,14 +50,11 @@ são Blobs em stores próprias, nunca Base64 nem dentro do registro de metadados
 
 ## Etapas
 
-1. **Fundação** (feita): persistência, biblioteca de PDFs, capas, progresso.
-2. **Livros:** cadastro manual, metadados (autor, título, editora, ano), status
-   (quero ler, lendo, concluído, abandonado, pausado), datas, avaliação, resenha,
-   citações e anotações. *Feito: cadastro, metadados, status e datas.*
-3. **Filmes:** cadastro (títulos original e traduzido, diretor, ano), pôsteres,
-   status (quero assistir, assistindo, assistido), histórico de datas, avaliação,
-   resenha, cenas e citações, listas.
-4. **Diário:** registros com data e título, relacionados a obras do acervo.
-5. **Expansão:** música, listas que misturam categorias, estatísticas,
-   retrospectivas anuais (memória visual, não cobrança), pesquisa, backup e
-   restauração, PWA.
+Feitas: fundação, livros, leitor (seleção, destaques, vocabulário, cartão do
+Anki), filmes, música, diário e listas.
+
+Adiadas a pedido do autor (não iniciar sem ele pedir): estatísticas e
+retrospectivas anuais (memória visual, não cobrança), pesquisa, backup e
+restauração, uso offline (PWA).
+
+Também não existem: busca de metadados em APIs externas, cache de páginas do PDF.

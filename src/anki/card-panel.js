@@ -9,11 +9,13 @@ import {
   buildImportFile,
   buildFileName,
 } from "/src/anki/card.mjs";
+import { downloadText } from "/src/shared/download.js";
+import { createDictionaryLinks } from "/src/vocabulary/vocabulary-view.js";
 import { readSelectionContext } from "/src/reader/selection-context.js";
 
 const SELECTION_DEBOUNCE_MS = 150;
 
-export function createCardPanel({ textLayer, isReaderActive }) {
+export function createCardPanel({ textLayer, isReaderActive, onSaveWord }) {
   const $ = (id) => document.getElementById(id);
 
   const els = {
@@ -25,6 +27,8 @@ export function createCardPanel({ textLayer, isReaderActive }) {
     includeContext: $("card-include-context"),
     share: $("card-share"),
     download: $("card-download"),
+    save: $("card-save"),
+    dictionaries: $("card-dictionaries"),
     status: $("card-status"),
     hint: $("card-hint"),
   };
@@ -47,6 +51,7 @@ export function createCardPanel({ textLayer, isReaderActive }) {
 
     if (!isSameSelection) {
       els.front.value = front;
+      els.dictionaries.replaceChildren(...createDictionaryLinks(front));
       context = selection.context;
       els.context.textContent = selection.context;
       els.context.hidden = !selection.context;
@@ -151,20 +156,29 @@ export function createCardPanel({ textLayer, isReaderActive }) {
       return;
     }
 
-    const blob = new Blob([buildImportFile(card)], {
-      type: "text/plain;charset=utf-8",
-    });
-    const url = URL.createObjectURL(blob);
-
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = buildFileName(card.front);
-    document.body.append(link);
-    link.click();
-    link.remove();
-
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadText(buildImportFile([card]), buildFileName(card.front));
     setStatus("Arquivo gerado. No Anki, use Importar arquivo.");
+  }
+
+  async function saveWord() {
+    const { front } = currentCard();
+
+    if (!front) {
+      setStatus("Preencha a frente do cartão.");
+      return;
+    }
+
+    els.save.disabled = true;
+    try {
+      await onSaveWord({ front, back: els.back.value.trim(), context });
+      dirty = false;
+      setStatus("Guardado no vocabulário.");
+    } catch (error) {
+      console.error("Erro ao guardar palavra:", error);
+      setStatus("Não foi possível guardar.");
+    } finally {
+      els.save.disabled = false;
+    }
   }
 
   // ---------- Eventos ----------
@@ -176,6 +190,7 @@ export function createCardPanel({ textLayer, isReaderActive }) {
   els.close.addEventListener("click", close);
   els.share.addEventListener("click", share);
   els.download.addEventListener("click", download);
+  els.save.addEventListener("click", saveWord);
   els.front.addEventListener("input", markDirty);
   els.back.addEventListener("input", markDirty);
 

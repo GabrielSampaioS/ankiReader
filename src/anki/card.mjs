@@ -61,8 +61,9 @@ export function buildSharePayload(card) {
  * Arquivo de texto no formato de importação do Anki (campos separados por
  * tab, uma nota por linha). As diretivas "#" dizem ao Anki como ler.
  */
-export function buildImportFile(card) {
-  const lines = ["#separator:tab", "#html:false", `${quote(card.front)}\t${quote(card.back)}`];
+export function buildImportFile(cards) {
+  const notes = cards.map((card) => `${quote(card.front)}\t${quote(card.back)}`);
+  const lines = ["#separator:tab", "#html:false", ...notes];
   return `${lines.join("\n")}\n`;
 }
 

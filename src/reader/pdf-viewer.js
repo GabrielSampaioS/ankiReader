@@ -12,6 +12,7 @@ export class PdfViewer {
   #canvas;
   #onLoad;
   #onPageChange;
+  #onRender;
   #pdf = null;
   #loadingTask = null;
   #page = 1;
@@ -21,11 +22,12 @@ export class PdfViewer {
   #textLayerContainer;
   #textLayer;
 
-  constructor({ container, canvas, onLoad = () => {}, onPageChange = () => {} }) {
+  constructor({ container, canvas, onLoad = () => {}, onPageChange = () => {}, onRender = () => {} }) {
     this.#container = container;
     this.#canvas = canvas;
     this.#onLoad = onLoad;
     this.#onPageChange = onPageChange;
+    this.#onRender = onRender;
     // Wrapper (.pdf-page) que contém o canvas e a camada de texto.
     this.#pageContainer = this.#canvas.parentElement;
     this.#textLayerContainer = this.#pageContainer.querySelector("#text-layer");
@@ -233,4 +235,6 @@ export class PdfViewer {
   }
 
   if (token !== this.#renderToken) return;
+
+  this.#onRender();
 }}
