@@ -135,7 +135,17 @@ export async function withTransaction(storeNames, mode, work) {
     // Se `work` falhar antes, a rejeição de `done` não fica sem tratamento.
     done.catch(() => {});
 
-    const result = await work((name) => transaction.objectStore(name));
+    let result;
+    try {
+      result = await work((name) => transaction.objectStore(name));
+    } catch (error) {
+      // Sem isso, o que `work` já tinha pedido seria gravado pela metade.
+      try {
+        transaction.abort();
+      } catch {} // já encerrada pelo próprio banco
+      throw error;
+    }
+
     await done;
     return result;
   } finally {

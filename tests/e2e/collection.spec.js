@@ -185,3 +185,74 @@ test("o botão voltar do navegador sai do leitor", async ({ page }) => {
   await expect(page.locator("#reader")).toBeHidden();
   await expect(page.locator("#catalog-heading")).toHaveText("Meus filmes");
 });
+
+test("lista: nome obrigatório, edição e exclusão que mantém as obras", async ({ page }) => {
+  await add(page, "Filmes", { title: "Ran" });
+  await go(page, "Listas");
+  await page.locator("#list-add").click();
+  await page.locator("#form-save").click();
+  await expect(page.locator("#form-error")).toHaveText("Dê um nome à lista.");
+  await field(page, "title").fill("Favoritos");
+  await save(page);
+  await expect(page.locator(".collection")).toContainText("Lista vazia");
+
+  await page.getByRole("button", { name: "Editar Favoritos" }).click();
+  await field(page, "title").fill("Meus favoritos");
+  await page.locator(".picker-row", { hasText: "Ran" }).click();
+  await save(page);
+  await expect(page.locator(".collection h3").first()).toHaveText("Meus favoritos (1)");
+
+  await page.getByRole("button", { name: "Editar Meus favoritos" }).click();
+  await expect(page.locator(".picker-row input")).toBeChecked();
+  page.once("dialog", (d) => d.accept());
+  await page.locator("#form-delete").click();
+  await expect(page.locator("#lists-empty")).toBeVisible();
+
+  await go(page, "Filmes");
+  await expect(page.locator(".book-name")).toHaveText(["Ran"]);
+});
+
+test("diário: editar mantém as obras ligadas e reordena pela data", async ({ page }) => {
+  await add(page, "Livros", { title: "Ensaios" });
+  await go(page, "Diário");
+  for (const [title, date] of [["Antigo", "2025-01-01"], ["Novo", "2026-01-01"]]) {
+    await page.locator("#journal-add").click();
+    await field(page, "title").fill(title);
+    await field(page, "date").fill(date);
+    await page.locator(".picker-row", { hasText: "Ensaios" }).click();
+    await save(page);
+  }
+  await expect(page.locator(".journal-entry h4")).toHaveText(["Novo", "Antigo"]);
+
+  await page.getByRole("button", { name: "Editar Antigo" }).click();
+  await field(page, "date").fill("2027-05-05");
+  await save(page);
+  await expect(page.locator(".journal-entry h4")).toHaveText(["Antigo", "Novo"]);
+  await expect(page.locator(".related button")).toHaveText(["Ensaios", "Ensaios"]);
+});
+
+test("palavra pode ser excluída e o vocabulário sobrevive à exclusão do livro", async ({ page }) => {
+  await add(page, "Livros", { title: "Livro" });
+  await page.evaluate(async () => {
+    const { getAllBooks } = await import("/src/storage/book-storage.js");
+    const { createRecord } = await import("/src/storage/record-storage.js");
+    const [{ id }] = await getAllBooks();
+    for (const front of ["fox", "dog"]) {
+      await createRecord("words", { front, back: "", context: "", itemId: id, page: 4 });
+    }
+  });
+
+  await page.getByRole("button", { name: "Ficha de Livro" }).click();
+  page.once("dialog", (d) => d.accept());
+  await page.locator("#form-delete").click();
+  await expect(page.locator("#empty-message")).toBeVisible();
+
+  await go(page, "Vocabulário");
+  await expect(page.locator(".word-front")).toHaveCount(2);
+  await expect(page.locator(".note-meta").first()).toHaveText("p. 4"); // sem o título
+
+  await page.getByRole("button", { name: "Editar fox" }).click();
+  page.once("dialog", (d) => d.accept());
+  await page.locator("#form-delete").click();
+  await expect(page.locator(".word-front")).toHaveText(["dog"]);
+});
