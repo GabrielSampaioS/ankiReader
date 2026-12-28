@@ -180,7 +180,7 @@ async function searchFilms({ title }, fetchFn) {
         originalTitle: claims(entity, "P1476")[0]?.text,
         director: names(directors).join(", "),
         year: years.length ? Math.min(...years) : undefined,
-        genres: names(genres).map((name) => name.replace(/^filme (de |d[oa] )?/i, "")),
+        genres: names(genres).map((name) => name.replace(/^filme (de |d[oa] |sobre )?/i, "")),
       },
       images: poster ? [poster] : [],
       thumbnail: poster,

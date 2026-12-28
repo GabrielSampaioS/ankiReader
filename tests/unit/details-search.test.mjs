@@ -58,7 +58,7 @@ const ENTITIES = {
   Q3: { labels: {}, claims: {} }, // sem nome em nenhum dos idiomas
   Q10: label("Fernando Meirelles"),
   Q11: label("Kátia Lund"),
-  Q20: label("filme de drama"),
+  Q20: label("filme sobre crimes"),
 };
 
 function wikimedia({ posters = true } = {}) {
@@ -84,7 +84,7 @@ test("filmes: junta direção, gêneros, estreia mais antiga e pôster", async (
   assert.deepEqual(films[0], {
     details: {
       title: "Cidade de Deus", originalTitle: "Cidade de Deus",
-      director: "Fernando Meirelles, Kátia Lund", year: 2002, genres: ["drama"],
+      director: "Fernando Meirelles, Kátia Lund", year: 2002, genres: ["crimes"],
     },
     images: ["https://x/p.jpg"],
     thumbnail: "https://x/p.jpg",
