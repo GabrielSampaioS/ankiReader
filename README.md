@@ -1,6 +1,22 @@
-# Anki Reader
+# Acervo Pessoal
 
 > Um leitor de PDF desenvolvido para facilitar o aprendizado de inglês durante a leitura, permitindo consultar palavras, compreender seu contexto e adicionar vocabulário ao Anki sem interromper a experiência de leitura.
+
+> **Novo rumo:** o Anki Reader virou o **Acervo Pessoal**, um arquivo local e privado de livros, filmes, música, diário, listas e vocabulário. As seções abaixo registram a origem e as decisões do leitor, que hoje é um dos módulos. Princípios, organização do código e etapas: [CLAUDE.md](CLAUDE.md).
+
+## Compartilhar pela internet
+
+`npm run share` publica o app em um endereço HTTPS temporário, usando o túnel gratuito da Cloudflare (sem conta). Instale o `cloudflared` uma vez:
+
+- Windows: `winget install --id Cloudflare.cloudflared`
+- macOS: `brew install cloudflared`
+- Linux: <https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/>
+
+O endereço funciona enquanto o comando estiver rodando; Ctrl+C encerra.
+
+- **Seu acervo não é compartilhado.** O servidor só entrega os arquivos do app. Quem abre o link começa com um acervo vazio, salvo no navegador da própria pessoa.
+- **O endereço muda a cada execução**, e o navegador guarda os dados por endereço: em um novo link, o acervo começa vazio de novo. Serve para demonstração, não para uso contínuo.
+- Qualquer pessoa com o link consegue abrir o app.
 
 ## 1. Visão geral do projeto
 
@@ -68,38 +84,6 @@ Framework HTTP utilizado para criar o servidor e disponibilizar os arquivos est�
 
 Inicialmente, o Express também seria responsável por receber e processar PDFs. Essa abordagem foi reconsiderada para manter o processamento da leitura no navegador.
 
-### Multer
-
-Middleware para recebimento de arquivos em aplicações Express.
-
-Foi utilizado na primeira abordagem de upload para receber PDFs. Não é necessário no fluxo atual de armazenamento local.
-
-### pdf-parse
-
-Biblioteca utilizada para extrair texto de arquivos PDF.
-
-Foi considerada inicialmente para recuperar o conteúdo textual dos documentos.
-
-A versão instalada no projeto é a 2.4.5, cuja API utiliza a classe `PDFParse`.
-
-Exemplo:
-
-```javascript
-const { PDFParse } = require("pdf-parse");
-
-const parser = new PDFParse({
-  data: buffer,
-});
-
-const result = await parser.getText();
-
-console.log(result.text);
-
-await parser.destroy();
-```
-
-Essa biblioteca poderá ser útil futuramente para extração textual no backend, mas não será a responsável pela renderização visual do leitor.
-
 ### PDF.js
 
 Biblioteca da Mozilla para interpretar e renderizar documentos PDF diretamente no navegador.
@@ -142,20 +126,37 @@ O banco possui as seguintes configurações:
 
 ```javascript
 const DB_NAME = "anki-reader";
-const DB_VERSION = 1;
-const STORE_NAME = "books";
 ```
 
-O banco possui uma Object Store chamada `books`.
+O esquema está na versão 4. As principais Object Stores:
 
-Cada livro é representado inicialmente por um objeto:
+| Store | Conteúdo |
+|---|---|
+| `books` | Metadados do livro (chave `id`) |
+| `files` | PDF como Blob (chave = id do livro) |
+| `covers` | Capa reduzida como Blob (chave = id da obra) |
+| `movies`, `albums` | Filmes e álbuns |
+| `notes` | Citações e anotações (índice `itemId`) |
+| `journal`, `lists` | Diário e listas, ligados às obras por `itemIds` |
+| `words` | Vocabulário das leituras |
+
+Os binários ficam separados para que salvar o progresso não regrave o PDF inteiro a cada página.
+
+As migrações ficam em `src/storage/database.js`. Bancos de versões anteriores são convertidos na primeira abertura, sem perder livros nem progresso.
+
+Cada registro de `books`:
 
 ```javascript
 {
   id: "book-001",
   name: "english-book.pdf",
-  file: Blob,
-  cover
+  title: "english-book",
+  author: null,
+  publisher: null,
+  year: null,
+  status: "want",
+  startedAt: null,
+  finishedAt: null,
   currentPage: 1,
   createdAt: Date.now()
 }
@@ -166,13 +167,15 @@ Cada livro é representado inicialmente por um objeto:
 | Campo | Responsabilidade |
 |---|---|
 | `id` | Identificador único do livro |
-| `name` | Nome original do arquivo |
-| `file` | Conteúdo binário do PDF |
-| `cover` | Primeira página utilizado como capa |
-| `currentPage` | Última página visitada |
+| `name` | Nome original do arquivo (só em PDFs importados) |
+| `title`, `author`, `publisher`, `year` | Ficha do livro |
+| `status` | `want`, `reading`, `finished`, `paused` ou `abandoned` |
+| `startedAt`, `finishedAt` | Datas de leitura ("AAAA-MM-DD") ou `null` |
+| `genres`, `rating`, `review` | Gêneros, nota de 0,5 a 5 e resenha |
+| `currentPage` | Última página visitada (só em livros com PDF) |
 | `createdAt` | Data de importação |
 
-O campo `file` armazena o próprio arquivo, sem conversão para Base64.
+A store `files` guarda o próprio arquivo, sem conversão para Base64.
 
 Isso evita aumentar desnecessariamente o tamanho dos documentos e reduz operações de conversão.
 
@@ -188,11 +191,11 @@ O documento começa com `currentPage = 1`.
 
 **getBook(id)**
 
-Recupera um livro específico pelo identificador.
+Recupera um livro pelo identificador, com o PDF (`file`) e a capa (`cover`).
 
 **getAllBooks()**
 
-Recupera os livros armazenados para apresentar a biblioteca.
+Recupera metadados e capas para apresentar a biblioteca, sem os PDFs.
 
 **updateCurrentPage(id, page)**
 
@@ -204,41 +207,7 @@ A separação dessas operações evita que a interface precise conhecer os detal
 
 ## 5. Estrutura atual do projeto
 
-```text
-anki-reader/
-│
-├── src/
-│   └── storage/
-│       └── book-storage.js
-│
-├── public/
-│   ├── index.html
-│   └── app.js
-│
-├── server/
-│   └── server.js
-│
-├── package.json
-└── node_modules/
-```
-
-### Responsabilidades dos arquivos
-
-**src/storage/book-storage.js**
-
-Centraliza a comunicação com o IndexedDB.
-
-**public/index.html**
-
-Contém a estrutura da interface, incluindo o campo de seleção de PDF e a biblioteca.
-
-**public/app.js**
-
-Controla as interações da interface e utiliza as funções do armazenamento local.
-
-**server/server.js**
-
-Será responsável por iniciar o servidor Express e disponibilizar os arquivos estáticos.
+A organização do código está descrita em [CLAUDE.md](CLAUDE.md#código).
 
 ---
 
@@ -367,23 +336,23 @@ Isso permite evoluir cada parte sem concentrar toda a lógica em um único arqui
 
 ### Etapa 4 — Seleção de texto
 
-- [ ] Implementar Text Layer.
-- [ ] Capturar a palavra selecionada.
-- [ ] Identificar a frase correspondente.
+- [x] Implementar Text Layer.
+- [x] Capturar a palavra selecionada.
+- [x] Identificar a frase correspondente.
 - [ ] Recuperar a página e a posição da seleção.
 
 ### Etapa 5 — Vocabulário
 
 - [ ] Consultar definições em inglês.
 - [ ] Consultar tradução em português.
-- [ ] Exibir a frase original.
-- [ ] Apresentar uma janela de consulta sem sair do leitor.
+- [x] Exibir a frase original.
+- [x] Apresentar uma janela de consulta sem sair do leitor.
 
 ### Etapa 6 — Integração com Anki
 
 - [ ] Integrar com AnkiDroid.
 - [ ] Criar modelo de cartão.
-- [ ] Enviar palavra, definição e frase.
+- [x] Enviar palavra, definição e frase.
 - [ ] Confirmar criação da nota.
 
 ---

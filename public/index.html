@@ -8,10 +8,13 @@
     content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
   />
 
-  <meta name="theme-color" content="#f5f5f2" />
+  <meta name="theme-color" content="#f7f6f2" />
 
-  <title>Anki Reader</title>
+  <title>Acervo Pessoal</title>
 
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+
+  <link rel="stylesheet" href="/fonts.css" />
   <link rel="stylesheet" href="/style.css" />
 
   <link
@@ -22,67 +25,71 @@
 
 <body>
 
-  <!-- BIBLIOTECA -->
+  <!-- ACERVO -->
   <div id="library-view" class="library">
 
     <header id="app-header" class="app-header">
-      <div class="brand">
-        <div class="brand-icon">A</div>
+      <h1 class="brand">Acervo Pessoal</h1>
 
-        <div class="brand-info">
-          <h1>Anki Reader</h1>
-          <span>Read. Understand. Remember.</span>
-        </div>
-      </div>
-
-      <label class="file-label" id="import-label">
-        <span class="import-icon">+</span>
-        <span>Importar livro</span>
-
-        <input
-          type="file"
-          id="file-input"
-          accept="application/pdf"
-        />
-      </label>
+      <nav id="main-nav" class="main-nav" aria-label="Seções do acervo">
+        <a href="#livros">Livros</a>
+        <a href="#filmes">Filmes</a>
+        <a href="#musica">Música</a>
+        <a href="#diario">Diário</a>
+        <a href="#listas">Listas</a>
+        <a href="#vocabulario">Vocabulário</a>
+      </nav>
     </header>
 
     <main class="library-content">
 
-      <section class="library-heading">
-        <div>
-          <span class="eyebrow">SUA COLEÇÃO</span>
-          <h2>Minha biblioteca</h2>
-          <p>Seus livros, seu ritmo de aprendizado.</p>
+      <!-- Livros, filmes ou música, conforme a rota -->
+      <section id="catalog-view" class="view">
+        <div class="library-heading">
+          <div>
+            <h2 id="catalog-heading"></h2>
+            <p id="catalog-caption"></p>
+          </div>
+
+          <div class="header-actions">
+            <button type="button" class="secondary" id="add-button"></button>
+
+            <label class="file-label" id="import-label">
+              <span class="import-icon">+</span>
+              <span>Importar PDF</span>
+              <input type="file" id="file-input" accept="application/pdf" />
+            </label>
+          </div>
         </div>
-      </section>
 
-      <section class="books-section">
+        <div id="catalog-controls" class="catalog-controls hidden">
+          <div
+            id="status-filter"
+            class="status-filter"
+            role="group"
+            aria-label="Filtrar por status"
+          ></div>
 
-        <div class="section-heading">
-          <h3>Todos os livros</h3>
-          <span class="section-caption">Sua biblioteca pessoal</span>
+          <div class="catalog-tools">
+            <input type="search" id="text-filter" autocomplete="off" />
+
+            <label class="sort">
+              <span>Ordenar por</span>
+              <select id="sort-select"></select>
+            </label>
+          </div>
         </div>
 
-        <ul id="book-list" class="book-grid">
-          <!--
-            Os livros serão adicionados dinamicamente
-            pelo JavaScript.
-          -->
-        </ul>
+        <p id="no-match-message" class="muted hidden"></p>
+
+        <ul id="book-list" class="book-grid"></ul>
 
         <div id="empty-message" class="empty-state hidden">
-          <div class="empty-icon">⌑</div>
+          <h3 id="empty-heading"></h3>
+          <p id="empty-hint"></p>
 
-          <h3>Sua biblioteca está vazia</h3>
-
-          <p>
-            Importe seu primeiro PDF e comece
-            a construir seu vocabulário.
-          </p>
-
-          <label class="file-label empty-import">
-            <span>+ Importar primeiro livro</span>
+          <label class="file-label empty-import" id="empty-import">
+            <span>+ Importar primeiro PDF</span>
             <input
               type="file"
               accept="application/pdf"
@@ -90,14 +97,59 @@
             />
           </label>
         </div>
+      </section>
 
+      <section id="journal-view" class="view hidden">
+        <div class="library-heading">
+          <div>
+            <h2>Diário</h2>
+            <p>Ideias, descobertas e o que cada obra deixou em você.</p>
+          </div>
+          <button type="button" class="primary" id="journal-add">Novo registro</button>
+        </div>
+
+        <p id="journal-empty" class="muted hidden">
+          Nenhum registro ainda. Comece pelo que você está pensando hoje.
+        </p>
+        <div id="journal-list" class="reading-column"></div>
+      </section>
+
+      <section id="lists-view" class="view hidden">
+        <div class="library-heading">
+          <div>
+            <h2>Listas</h2>
+            <p>Coleções suas, com livros, filmes e álbuns juntos.</p>
+          </div>
+          <button type="button" class="primary" id="list-add">Nova lista</button>
+        </div>
+
+        <p id="lists-empty" class="muted hidden">Nenhuma lista ainda.</p>
+        <div id="lists"></div>
+      </section>
+
+      <section id="vocabulary-view" class="view hidden">
+        <div class="library-heading">
+          <div>
+            <h2>Vocabulário</h2>
+            <p>Palavras encontradas nas leituras, com a frase original.</p>
+          </div>
+          <button type="button" class="secondary" id="words-export">
+            Baixar tudo para o Anki
+          </button>
+        </div>
+
+        <p id="words-empty" class="muted hidden">
+          Nenhuma palavra ainda. Selecione um texto no leitor e toque em
+          “Guardar no vocabulário”.
+        </p>
+        <ul id="word-list" class="reading-column word-list"></ul>
       </section>
 
     </main>
 
     <footer class="library-footer">
-      <span>Anki Reader</span>
-      <span>Um espaço para aprender através da leitura.</span>
+      <span>Acervo Pessoal</span>
+      <span>Guardado só neste navegador.</span>
     </footer>
 
   </div>
@@ -118,9 +170,10 @@
       </button>
 
       <div class="reader-document">
-        <span class="document-indicator"></span>
         <span id="reader-title" class="reader-title"></span>
       </div>
+
+      <button type="button" class="secondary" id="annotate-button">Anotar</button>
 
       <div class="reader-navigation">
 
@@ -181,7 +234,115 @@
 
 </main>
 
+    <!-- Painel de cartão do Anki (aparece ao selecionar texto) -->
+    <aside id="card-panel" class="card-panel hidden" aria-label="Novo cartão do Anki">
+
+      <header class="card-panel-header">
+        <h2>Novo cartão</h2>
+        <button
+          type="button"
+          id="card-close"
+          class="card-close"
+          aria-label="Fechar painel do cartão"
+        >
+          ×
+        </button>
+      </header>
+
+      <label class="card-field">
+        <span>Frente</span>
+        <input type="text" id="card-front" autocomplete="off" spellcheck="false" />
+      </label>
+
+      <label class="card-field">
+        <span>Verso <em>(opcional)</em></span>
+        <textarea
+          id="card-back"
+          rows="2"
+          placeholder="Digite o verso do cartão"
+        ></textarea>
+      </label>
+
+      <label class="card-check">
+        <input type="checkbox" id="card-include-context" checked />
+        <span>Incluir a frase no verso</span>
+      </label>
+
+      <p id="card-context" class="card-context" hidden></p>
+
+      <div id="card-dictionaries" class="card-actions"></div>
+
+      <div class="card-actions">
+        <button type="button" id="card-save" class="secondary">
+          Guardar no vocabulário
+        </button>
+        <button type="button" id="card-share" class="card-primary">
+          Enviar ao AnkiDroid
+        </button>
+        <button type="button" id="card-download" class="secondary">
+          Baixar arquivo
+        </button>
+      </div>
+
+      <p id="card-hint" class="card-hint" hidden>
+        O envio direto exige HTTPS. Aqui, use “Baixar arquivo” e importe no Anki.
+      </p>
+
+      <p id="card-status" class="card-status" role="status" aria-live="polite"></p>
+
+    </aside>
+
   </section>
+
+  <!-- FORMULÁRIO (fichas, diário, listas, vocabulário) -->
+  <dialog id="form-dialog" class="book-dialog" aria-labelledby="form-heading">
+    <form id="record-form" class="book-form" novalidate>
+      <h2 id="form-heading"></h2>
+
+      <div id="form-fields" class="form-fields wide"></div>
+
+      <p id="form-error" class="form-error wide" role="alert"></p>
+
+      <div class="form-actions wide">
+        <button type="button" class="danger" id="form-delete" hidden></button>
+        <button type="button" class="secondary" id="form-cancel">Cancelar</button>
+        <button type="submit" class="primary" id="form-save">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- CITAÇÕES E ANOTAÇÕES -->
+  <dialog id="notes-dialog" class="book-dialog" aria-labelledby="notes-heading">
+    <form id="notes-form" class="book-form" novalidate>
+      <h2 id="notes-heading"></h2>
+
+      <label>
+        <span>Tipo</span>
+        <select name="kind"></select>
+      </label>
+
+      <label>
+        <span id="notes-place-label"></span>
+        <input name="place" autocomplete="off" />
+      </label>
+
+      <label class="wide">
+        <span>Texto</span>
+        <textarea name="text" rows="4"></textarea>
+      </label>
+
+      <p id="notes-error" class="form-error wide" role="alert"></p>
+
+      <div class="form-actions wide">
+        <button type="button" class="secondary" id="notes-close">Fechar</button>
+        <button type="submit" class="primary" id="notes-save">Adicionar</button>
+      </div>
+    </form>
+
+    <p id="notes-empty" class="notes-empty" hidden>Nenhuma citação ou anotação ainda.</p>
+    <ul id="notes-list" class="notes-list"></ul>
+    <div id="notes-journal" class="notes-journal"></div>
+  </dialog>
 
   <script type="module" src="/app.js"></script>
 

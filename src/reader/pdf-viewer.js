@@ -10,7 +10,9 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = "/vendor/pdfjs/pdf.worker.mjs";
 export class PdfViewer {
   #container;
   #canvas;
+  #onLoad;
   #onPageChange;
+  #onRender;
   #pdf = null;
   #loadingTask = null;
   #page = 1;
@@ -20,10 +22,12 @@ export class PdfViewer {
   #textLayerContainer;
   #textLayer;
 
-  constructor({ container, canvas, onPageChange = () => {} }) {
+  constructor({ container, canvas, onLoad = () => {}, onPageChange = () => {}, onRender = () => {} }) {
     this.#container = container;
     this.#canvas = canvas;
+    this.#onLoad = onLoad;
     this.#onPageChange = onPageChange;
+    this.#onRender = onRender;
     // Wrapper (.pdf-page) que contém o canvas e a camada de texto.
     this.#pageContainer = this.#canvas.parentElement;
     this.#textLayerContainer = this.#pageContainer.querySelector("#text-layer");
@@ -46,6 +50,9 @@ export class PdfViewer {
     this.#pdf = await loadingTask.promise;
 
     this.#page = this.#clamp(startPage);
+    // Antes de desenhar: depois, sobrescreveria o que o usuário já digitou
+    // no campo de página.
+    this.#onLoad(this.#page, this.numPages);
     await this.#render();
   }
 
@@ -228,4 +235,6 @@ export class PdfViewer {
   }
 
   if (token !== this.#renderToken) return;
+
+  this.#onRender();
 }}

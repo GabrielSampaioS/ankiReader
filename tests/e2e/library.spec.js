@@ -23,7 +23,7 @@ test.describe("biblioteca", () => {
 
     await expect(page.locator("#empty-message")).toBeHidden();
     await expect(page.locator("#book-list li")).toHaveCount(1);
-    await expect(page.locator("#book-list .book-name")).toHaveText("english-book.pdf");
+    await expect(page.locator("#book-list .book-name")).toHaveText("english-book");
     await expect(page.locator("#book-list .book-meta")).toHaveText("Página atual: 1");
   });
 
@@ -57,7 +57,7 @@ test.describe("biblioteca", () => {
     await importPdf(page, pdfFile("sobrevive.pdf"));
     await page.reload();
 
-    await expect(page.locator("#book-list .book-name")).toHaveText("sobrevive.pdf");
+    await expect(page.locator("#book-list .book-name")).toHaveText("sobrevive");
   });
 
   test("vários livros: o mais recente aparece primeiro", async ({ page }) => {
@@ -65,7 +65,7 @@ test.describe("biblioteca", () => {
     await page.waitForTimeout(10);
     await importPdf(page, pdfFile("novo.pdf"));
 
-    await expect(page.locator("#book-list .book-name")).toHaveText(["novo.pdf", "antigo.pdf"]);
+    await expect(page.locator("#book-list .book-name")).toHaveText(["novo", "antigo"]);
   });
 
   test("arquivo que não é PDF é recusado e nada é salvo", async ({ page }) => {
@@ -96,7 +96,7 @@ test.describe("abertura do livro", () => {
     await expect(page.locator("#reader")).toBeVisible();
     await expect(page.locator("#library-view")).toBeHidden();
     await expect(page.locator("#app-header")).toBeHidden();
-    await expect(page.locator("#reader-title")).toHaveText("abrir.pdf");
+    await expect(page.locator("#reader-title")).toHaveText("abrir");
     await expectRenderedPage(expect, page, 1);
     await expect(page.locator("#page-input")).toHaveValue("1");
     await expect(page.locator("#page-total")).toHaveText("/ 5");
