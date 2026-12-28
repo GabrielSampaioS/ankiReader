@@ -3,6 +3,7 @@
 import { TYPES, RATINGS, formatRating } from "./types.mjs";
 import { normalizeDetails } from "./item-details.mjs";
 import { createItem, updateItem, deleteItem } from "/src/storage/item-storage.js";
+import { createDetailsLookup } from "./details-lookup.js";
 import { createCoverPicker } from "./cover-picker.js";
 import { toDateString } from "/src/shared/dates.mjs";
 
@@ -10,11 +11,22 @@ export function createItemForm({ dialog, onSaved, onDeleted }) {
   /** Abre a ficha de uma obra ou, sem `item`, um cadastro novo. */
   function open(type, item = null) {
     const { singular, fields, statuses, statusDates } = TYPES[type];
+    const [title, ...otherFields] = fields;
+    let coverPicker;
 
     dialog.open({
       title: item ? `Ficha do ${singular}` : `Adicionar ${singular}`,
       fields: [
-        ...fields,
+        title,
+        {
+          name: "lookup",
+          label: "Preencher automaticamente",
+          kind: "custom",
+          create: () =>
+            createDetailsLookup(type, { onPick: (images) => coverPicker.suggest(images) }),
+          wide: true,
+        },
+        ...otherFields,
         { name: "status", label: "Status", kind: "select", options: Object.entries(statuses) },
         {
           name: "rating",
@@ -32,7 +44,7 @@ export function createItemForm({ dialog, onSaved, onDeleted }) {
           name: "cover",
           label: "Capa (opcional)",
           kind: "custom",
-          create: () => createCoverPicker(type, item),
+          create: () => (coverPicker = createCoverPicker(type, item)),
           wide: true,
         },
       ],

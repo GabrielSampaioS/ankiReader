@@ -42,6 +42,7 @@ significa que a mudança quebrou algo: corrija antes de juntar à `main`.
   - `sentence.test.mjs`: frase de contexto de uma seleção (abreviações, iniciais, trechos longos)
   - `item-details.test.mjs`: fichas das obras, ordenação, datas e diário
   - `note.test.mjs`: citações e anotações
+  - `details-search.test.mjs`: dados de livros, filmes e álbuns vindos da web
   - `cover-search.test.mjs`: consulta e leitura dos serviços de capas
   - `share*.test.mjs`: `npm run share`, com um cloudflared falso
   - `card.test.mjs`: frente/verso do cartão, payload do compartilhamento, arquivo de importação
@@ -53,6 +54,7 @@ significa que a mudança quebrou algo: corrija antes de juntar à `main`.
   - `migrations.spec.js`: bancos de todas as versões anteriores chegam à atual sem perder dados
   - `failures.spec.js`: erros ao gravar não perdem o texto nem deixam dados pela metade
   - `guarantees.spec.js`: nada sai para a internet, HTML digitado é só texto, layout sem transbordar
+  - `details.spec.js`: preencher a ficha pela web, sem apagar o que foi escrito
   - `catalog.spec.js`: obra em foco, filtro por texto, observação de margem e fontes locais
   - `collection.spec.js`: filmes, música, diário, listas e vocabulário
   - `library.spec.js`: importar, listar, abrir, voltar, erros

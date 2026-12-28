@@ -70,6 +70,8 @@ retrospectivas anuais (memória visual, não cobrança), pesquisa geral
 (existe só o filtro por título ou autor dentro de uma coleção), backup e
 restauração, uso offline (PWA).
 
-Também não existem: preenchimento automático da ficha por APIs externas (só a
-busca de **capas** usa a web, em `cover-search.mjs`, quando o usuário pede) e
-cache de páginas do PDF.
+A web só é usada quando o usuário pede: dados da obra (`details-search.mjs`: Open
+Library, Wikidata, MusicBrainz) e capas (`cover-search.mjs`). A busca preenche a
+ficha aberta, nunca grava sozinha nem apaga o que o usuário escreveu.
+
+Não existe cache de páginas do PDF.

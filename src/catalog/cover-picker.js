@@ -14,6 +14,7 @@ const BLOCKED =
 
 export function createCoverPicker(type, item) {
   let cover = null;
+  let isSuggestion = false; // veio da busca de dados, não de uma escolha
   let pending = Promise.resolve();
   let request = 0;
   let previewUrl = null;
@@ -30,8 +31,9 @@ export function createCoverPicker(type, item) {
   }
 
   /** Obtém e prepara uma capa. Se o usuário pedir outra antes, vale a última. */
-  function choose(load, failure = UNREADABLE) {
+  function choose(load, failure = UNREADABLE, onFailure) {
     const current = ++request;
+    isSuggestion = false;
     status.textContent = "Carregando a imagem...";
 
     pending = (async () => {
@@ -46,6 +48,7 @@ export function createCoverPicker(type, item) {
       } catch (error) {
         if (current !== request) return;
         status.textContent = error instanceof UserError ? error.message : failure;
+        onFailure?.();
       }
     })();
   }
@@ -241,6 +244,17 @@ export function createCoverPicker(type, item) {
     results
   );
 
+  /** Capa da obra encontrada na busca de dados. Nunca troca uma já escolhida. */
+  function suggest(urls) {
+    if (item?.cover || (cover && !isSuggestion)) return;
+
+    cover = null;
+    preview.hidden = true;
+    if (urls.length) choose(() => fromUrl(...urls), UNREADABLE, search);
+    else search();
+    isSuggestion = true;
+  }
+
   if (item?.cover) {
     showPreview(item.cover);
     preview.alt = "Capa atual";
@@ -248,6 +262,7 @@ export function createCoverPicker(type, item) {
 
   return {
     node,
+    suggest,
     /** Nova capa, ou null para manter a atual. Espera a que estiver carregando. */
     async read() {
       await pending;

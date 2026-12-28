@@ -4,9 +4,7 @@
 // Livros: Open Library. Filmes e álbuns: imagem principal do artigo da
 // Wikipédia (em inglês e em português), que costuma ser o pôster ou a capa.
 
-const TIMEOUT_MS = 15_000;
-
-const words = (...parts) => parts.filter(Boolean).join(" ").trim();
+import { words, request, getJson, wikimediaUrl, openLibraryCover } from "./web.mjs";
 
 function openLibrary({ title, author }) {
   const params = new URLSearchParams({
@@ -20,23 +18,16 @@ function openLibrary({ title, author }) {
     parse: (data) =>
       (data.docs ?? [])
         .filter((doc) => doc.cover_i > 0)
-        .map((doc) => {
-          const cover = `https://covers.openlibrary.org/b/id/${doc.cover_i}`;
-          return {
-            label: words(doc.title, doc.first_publish_year && `(${doc.first_publish_year})`),
-            thumbnail: `${cover}-M.jpg`,
-            image: `${cover}-L.jpg`,
-          };
-        }),
+        .map((doc) => ({
+          label: words(doc.title, doc.first_publish_year && `(${doc.first_publish_year})`),
+          ...openLibraryCover(doc.cover_i),
+        })),
   };
 }
 
 function wikipedia(language, search) {
-  const params = new URLSearchParams({
+  const url = wikimediaUrl(`${language}.wikipedia.org`, {
     action: "query",
-    format: "json",
-    formatversion: "2",
-    origin: "*",
     generator: "search",
     gsrsearch: search,
     gsrlimit: "6",
@@ -47,7 +38,7 @@ function wikipedia(language, search) {
   });
 
   return {
-    url: `https://${language}.wikipedia.org/w/api.php?${params}`,
+    url,
     parse: (data) =>
       (data.query?.pages ?? [])
         .filter((page) => page.thumbnail?.source)
@@ -78,11 +69,7 @@ const SOURCES = {
  */
 export async function searchCovers(type, item, fetchFn = fetch) {
   const results = await Promise.allSettled(
-    SOURCES[type](item).map(async ({ url, parse }) => {
-      const response = await fetchFn(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-      if (!response.ok) throw new Error(`HTTP ${response.status} em ${url}`);
-      return parse(await response.json());
-    })
+    SOURCES[type](item).map(async ({ url, parse }) => parse(await getJson(url, fetchFn)))
   );
 
   const found = results.filter((result) => result.status === "fulfilled");
@@ -96,11 +83,7 @@ export async function searchCovers(type, item, fetchFn = fetch) {
 
 /** Baixa uma imagem. Muitos sites não deixam outra página ler as deles. */
 export async function downloadImage(url, fetchFn = fetch) {
-  const response = await fetchFn(url, {
-    referrerPolicy: "no-referrer",
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  if (!response.ok) throw new Error(`HTTP ${response.status} em ${url}`);
+  const response = await request(url, fetchFn, { referrerPolicy: "no-referrer" });
   return response.blob();
 }
 
