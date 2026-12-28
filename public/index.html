@@ -8,12 +8,13 @@
     content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
   />
 
-  <meta name="theme-color" content="#f5f5f2" />
+  <meta name="theme-color" content="#f7f6f2" />
 
   <title>Acervo Pessoal</title>
 
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 
+  <link rel="stylesheet" href="/fonts.css" />
   <link rel="stylesheet" href="/style.css" />
 
   <link
@@ -28,14 +29,7 @@
   <div id="library-view" class="library">
 
     <header id="app-header" class="app-header">
-      <div class="brand">
-        <div class="brand-icon">A</div>
-
-        <div class="brand-info">
-          <h1>Acervo Pessoal</h1>
-          <span>Livros, filmes, música e ideias.</span>
-        </div>
-      </div>
+      <h1 class="brand">Acervo Pessoal</h1>
 
       <nav id="main-nav" class="main-nav" aria-label="Seções do acervo">
         <a href="#livros">Livros</a>
@@ -76,10 +70,14 @@
             aria-label="Filtrar por status"
           ></div>
 
-          <label class="sort">
-            <span>Ordenar por</span>
-            <select id="sort-select"></select>
-          </label>
+          <div class="catalog-tools">
+            <input type="search" id="text-filter" autocomplete="off" />
+
+            <label class="sort">
+              <span>Ordenar por</span>
+              <select id="sort-select"></select>
+            </label>
+          </div>
         </div>
 
         <p id="no-match-message" class="muted hidden"></p>
@@ -172,7 +170,6 @@
       </button>
 
       <div class="reader-document">
-        <span class="document-indicator"></span>
         <span id="reader-title" class="reader-title"></span>
       </div>
 

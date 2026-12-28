@@ -4,8 +4,11 @@ import { TYPES, formatRating } from "./types.mjs";
 import { el, button } from "/src/shared/dom.js";
 import { formatDate } from "/src/shared/dates.mjs";
 
-/** `actions` são funções que recebem a obra: { open, edit?, notes? }. */
-export function createItemCard(item, urls, actions) {
+/**
+ * `actions` são funções que recebem a obra: { open, edit?, notes? }.
+ * `note` é a nota mostrada como observação de margem; `featured`, a obra em foco.
+ */
+export function createItemCard(item, urls, actions, { note, featured = false } = {}) {
   const { creator, statuses, singular } = TYPES[item.type];
   const lastViewing = item.viewings?.at(-1);
 
@@ -26,6 +29,7 @@ export function createItemCard(item, urls, actions) {
   const info = el(
     "div",
     { className: "book-info" },
+    featured ? el("p", { className: "book-focus" }, "Em foco") : null,
     el("h3", { className: "book-name" }, item.title),
     line("book-author", [item[creator], item.year].filter((v) => v !== null).join(", ")),
     line("book-status", statuses[item.status]),
@@ -41,12 +45,13 @@ export function createItemCard(item, urls, actions) {
         )
       : null,
     line("book-meta", item.hasFile && `Página atual: ${item.currentPage}`),
-    line("book-meta", lastViewing && `Visto em ${formatDate(lastViewing)}`)
+    line("book-meta", lastViewing && `Visto em ${formatDate(lastViewing)}`),
+    line("book-note", note && (note.kind === "quote" ? `“${note.text}”` : note.text))
   );
 
   const card = el(
     "li",
-    { className: "book-card" },
+    { className: `book-card${featured ? " featured" : ""}` },
     el(
       "button",
       {

@@ -1,10 +1,8 @@
 // Escolha de obras de qualquer tipo, com filtro por texto.
 
 import { el } from "./dom.js";
+import { foldText } from "./text.mjs";
 import { TYPES } from "/src/catalog/types.mjs";
-
-const normalize = (text) =>
-  text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 export function createItemPicker(items, selectedIds) {
   // Mantém a ordem em que as obras foram incluídas.
@@ -22,7 +20,7 @@ export function createItemPicker(items, selectedIds) {
     });
 
     return {
-      text: normalize(`${item.title} ${details}`),
+      text: foldText(`${item.title} ${details}`),
       node: el(
         "label",
         { className: "picker-row" },
@@ -38,7 +36,7 @@ export function createItemPicker(items, selectedIds) {
     "aria-label": "Filtrar obras",
     oninput(event) {
       event.stopPropagation(); // filtrar não é alterar o registro
-      const query = normalize(filter.value);
+      const query = foldText(filter.value);
       for (const row of rows) row.node.hidden = !row.text.includes(query);
     },
     onkeydown(event) {

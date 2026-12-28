@@ -24,6 +24,15 @@ que essas experiências significaram. Não é rede social, SaaS nem dashboard.
   impacto na arquitetura e como testar.
 - Toda mudança vem com teste (ver `TESTING.md`).
 
+## Visual
+
+Arquivo cultural: papel claro, tinta carbono, vermelho cinábrio só no que é ativo
+ou importante. Filetes de 1px em vez de sombras, cantos vivos (2px). Fraunces nos
+títulos, Lora nos textos longos, Lato nos controles, IBM Plex Mono em datas e
+status, Caveat só na observação de margem (a nota mais recente da obra). No topo
+de livros e filmes, a obra em andamento mais recente fica em foco, salvo se houver
+filtro ou outra ordenação. Sem códigos de catálogo, por decisão do autor.
+
 ## Código
 
 - `public/`: página, estilos e `app.js` (rotas por `#hash` e leitor).
@@ -33,6 +42,8 @@ que essas experiências significaram. Não é rede social, SaaS nem dashboard.
 - `src/notes/`: citações e anotações de uma obra.
 - `src/journal/`, `src/lists/`, `src/vocabulary/`: diário, listas, vocabulário.
 - `src/reader/`: PDF.js, capas, seleção de texto e destaques. `src/anki/`: cartão.
+- `public/style.css`: identidade visual, com cores e fontes em `:root`. As fontes
+  ficam em `public/fonts/`; nunca usar CDN.
 - `src/shared/`: formulário em diálogo, seletor de obras, datas, DOM.
 - `src/storage/`: `database.js` (conexão, transações, **migrações**),
   `item-storage.js` (obras), `book-storage.js` (PDF e progresso),
@@ -55,7 +66,8 @@ Feitas: fundação, livros, leitor (seleção, destaques, vocabulário, cartão 
 Anki), filmes, música, diário e listas.
 
 Adiadas a pedido do autor (não iniciar sem ele pedir): estatísticas e
-retrospectivas anuais (memória visual, não cobrança), pesquisa, backup e
+retrospectivas anuais (memória visual, não cobrança), pesquisa geral
+(existe só o filtro por título ou autor dentro de uma coleção), backup e
 restauração, uso offline (PWA).
 
 Também não existem: preenchimento automático da ficha por APIs externas (só a

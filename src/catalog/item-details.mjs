@@ -4,6 +4,7 @@
 import { TYPES, RATINGS } from "./types.mjs";
 import { UserError } from "../shared/user-error.mjs";
 import { toDateString } from "../shared/dates.mjs";
+import { foldText } from "../shared/text.mjs";
 
 const cleanText = (value) => String(value ?? "").trim() || null;
 
@@ -81,6 +82,13 @@ export function withProgress(book, page, today = toDateString()) {
   }
 
   return updated;
+}
+
+/** A obra tem o texto no título, no título original ou no autor? "sertao" acha "Sertão". */
+export function matchesText(item, text) {
+  const values = [item.title, item.originalTitle, item[TYPES[item.type].creator]];
+  const query = foldText(text).trim();
+  return values.some((value) => foldText(value).includes(query));
 }
 
 /** Ordenações da coleção. Obras sem o dado ficam no fim. */

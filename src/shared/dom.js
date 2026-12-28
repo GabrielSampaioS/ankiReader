@@ -21,19 +21,19 @@ export function button(label, onclick, props = {}) {
   return el("button", { type: "button", className: "small-button", onclick, ...props }, label);
 }
 
-/** URLs de Blobs de uma tela. `clear()` libera a memória antes de redesenhar. */
+/** URLs de Blobs de uma tela. `clear()` libera a memória antes de recarregar. */
 export function createBlobUrls() {
-  let urls = [];
+  const urls = new Map();
 
   return {
+    // O mesmo Blob mantém a URL, para a imagem não piscar ao redesenhar.
     create(blob) {
-      const url = URL.createObjectURL(blob);
-      urls.push(url);
-      return url;
+      if (!urls.has(blob)) urls.set(blob, URL.createObjectURL(blob));
+      return urls.get(blob);
     },
     clear() {
       urls.forEach((url) => URL.revokeObjectURL(url));
-      urls = [];
+      urls.clear();
     },
   };
 }

@@ -53,6 +53,7 @@ significa que a mudança quebrou algo: corrija antes de juntar à `main`.
   - `migrations.spec.js`: bancos de todas as versões anteriores chegam à atual sem perder dados
   - `failures.spec.js`: erros ao gravar não perdem o texto nem deixam dados pela metade
   - `guarantees.spec.js`: nada sai para a internet, HTML digitado é só texto, layout sem transbordar
+  - `catalog.spec.js`: obra em foco, filtro por texto, observação de margem e fontes locais
   - `collection.spec.js`: filmes, música, diário, listas e vocabulário
   - `library.spec.js`: importar, listar, abrir, voltar, erros
   - `reader.spec.js`: navegação, bordas, progresso, ajuste à tela, sem rolagem, resize, alta densidade

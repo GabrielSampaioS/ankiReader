@@ -5,6 +5,7 @@ import {
   normalizeDetails,
   withProgress,
   SORTS,
+  matchesText,
 } from "../../src/catalog/item-details.mjs";
 import { formatRating } from "../../src/catalog/types.mjs";
 import { normalizeEntry, sortEntries } from "../../src/journal/entry.mjs";
@@ -101,4 +102,11 @@ test("diário exige título e data e ordena por data, depois por criação", () 
     { id: 3, date: "2027-01-01", createdAt: 2 },
   ]);
   assert.deepEqual(sorted.map((e) => e.id), [3, 2, 1]);
+});
+
+test("filtro por texto procura no título, no título original e no autor", () => {
+  const film = { type: "movie", title: "Amor à Flor da Pele", originalTitle: "花樣年華", director: "Wong Kar-wai", review: "chuva" };
+  for (const text of ["", "  ", "AMOR A FLOR", "花樣", "kar-wai "]) assert.ok(matchesText(film, text), text);
+  for (const text of ["chuva", "null", "undefined"]) assert.ok(!matchesText(film, text), text);
+  assert.ok(!matchesText({ type: "book", title: "Sem autor", author: null }, "null"));
 });

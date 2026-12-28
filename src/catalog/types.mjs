@@ -35,6 +35,7 @@ export const TYPES = {
       paused: "Pausado",
       abandoned: "Abandonado",
     },
+    inProgress: "reading", // a obra em foco no topo da coleção
     // Data sugerida (hoje) ao mudar para cada status.
     statusDates: { reading: "startedAt", finished: "finishedAt" },
     noteKinds: { quote: "Citação", note: "Anotação" },
@@ -64,6 +65,7 @@ export const TYPES = {
       watching: "Assistindo",
       watched: "Assistido",
     },
+    inProgress: "watching",
     statusDates: { watched: "viewings" },
     noteKinds: { scene: "Cena", quote: "Diálogo ou citação", note: "Anotação" },
     placeLabel: "Momento (opcional, ex.: 1:12:30)",
